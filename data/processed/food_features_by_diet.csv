@@ -1,0 +1,4 @@
+diet_type,kcal_per_100g,protein_share_me,fat_share_me,carb_share_me,dry_share
+dry,340.03,35.89,31.13,32.98,1.0
+wet,69.03,43.82,42.92,13.26,0.0
+mixed,204.53,37.23,33.12,29.65,0.5
