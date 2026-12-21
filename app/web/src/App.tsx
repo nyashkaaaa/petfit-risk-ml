@@ -5,6 +5,7 @@ import Intro from "./components/Intro";
 import Survey from "./components/Survey";
 import Result from "./components/Result";
 import { Logo } from "./components/ui";
+import { useLang, type Lang } from "./i18n";
 
 type View = { name: "intro" } | { name: "survey" } | { name: "result"; answers: Answers };
 
@@ -14,7 +15,30 @@ const page = {
   exit: { opacity: 0, transition: { duration: 0.15 } },
 };
 
+function LangSwitch() {
+  const { lang, setLang, t } = useLang();
+  return (
+    <div role="radiogroup" aria-label={t.header.lang} className="flex rounded-full border border-line bg-card p-0.5 text-xs font-medium">
+      {(["ru", "en"] as Lang[]).map((l) => (
+        <button
+          key={l}
+          role="radio"
+          aria-checked={lang === l}
+          onClick={() => setLang(l)}
+          className={`relative h-7 px-3 rounded-full uppercase transition-colors ${lang === l ? "text-paper" : "text-ink-2 hover:text-ink"}`}
+        >
+          {lang === l && (
+            <motion.span layoutId="lang-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", bounce: 0.2, duration: 0.3 }} />
+          )}
+          <span className="relative">{l}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function App() {
+  const { t } = useLang();
   const [view, setView] = useState<View>({ name: "intro" });
   const go = (v: View) => {
     setView(v);
@@ -23,18 +47,21 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="mx-auto w-full max-w-6xl px-5 sm:px-8 h-16 flex items-center justify-between">
-        <button onClick={() => go({ name: "intro" })} className="flex items-center gap-2" aria-label="На главную">
+      <header className="mx-auto w-full max-w-6xl px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <button onClick={() => go({ name: "intro" })} className="flex items-center gap-2" aria-label={t.header.home}>
           <Logo />
         </button>
-        {view.name !== "survey" && (
-          <button
-            onClick={() => go({ name: "survey" })}
-            className="text-sm font-medium text-ink-2 hover:text-ink transition-colors"
-          >
-            {view.name === "result" ? "Пройти заново" : "Пройти тест"}
-          </button>
-        )}
+        <div className="flex items-center gap-4">
+          {view.name !== "survey" && (
+            <button
+              onClick={() => go({ name: "survey" })}
+              className="text-sm font-medium text-ink-2 hover:text-ink transition-colors"
+            >
+              {view.name === "result" ? t.header.again : t.header.start}
+            </button>
+          )}
+          <LangSwitch />
+        </div>
       </header>
 
       <main className="flex-1">
@@ -48,8 +75,8 @@ export default function App() {
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-5 sm:px-8 py-10 text-sm text-ink-3 flex flex-col sm:flex-row gap-2 justify-between">
-        <span>PetFit · Machine Learning System Design, KBTU 2026</span>
-        <span>Не заменяет консультацию ветеринара</span>
+        <span>{t.footer.left}</span>
+        <span>{t.footer.right}</span>
       </footer>
     </div>
   );

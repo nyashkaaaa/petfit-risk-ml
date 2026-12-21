@@ -34,6 +34,7 @@ export interface Prediction {
   baseline: number;
   factors: Factor[];
   model_version: string;
+  level: "low" | "medium" | "high";
 }
 
 export interface Food {

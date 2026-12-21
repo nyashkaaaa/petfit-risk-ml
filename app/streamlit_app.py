@@ -165,7 +165,7 @@ with right:
     chart = (rule + bars + names).properties(height=alt.Step(46)).configure_view(stroke=None)
     st.altair_chart(chart, width="stretch")
 
-tips = [f for f in pred["factors"] if f["impact"] > 0.05 and f["feature"] in ADVICE][:4]
+tips = [f for f in pred["factors"] if f["impact"] > 0.005 and f["feature"] in ADVICE][:4]
 if tips:
     st.subheader("Что можно изменить")
     for f in tips:

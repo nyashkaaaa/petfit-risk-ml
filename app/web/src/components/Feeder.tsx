@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api, type FeederState, type Food, type Portion } from "../api";
 import { Button, CountUp, EASE, Icon } from "./ui";
+import { fmt, useLang } from "../i18n";
 
 type Phase = "idle" | "sending" | "dispensing" | "done" | "error";
 
@@ -14,9 +15,10 @@ const KIBBLES = Array.from({ length: 18 }, (_, i) => ({
 
 function FeederSvg({ phase, run, fill }: { phase: Phase; run: number; fill: number }) {
   const reduce = useReducedMotion();
+  const { t } = useLang();
   const dispensing = phase === "dispensing";
   return (
-    <svg viewBox="0 0 160 200" className="w-full max-w-[200px]" role="img" aria-label="Схема умной кормушки">
+    <svg viewBox="0 0 160 200" className="w-full max-w-[200px]" role="img" aria-label={t.feeder.aria}>
       <defs>
         <clipPath id="hopper">
           <path d="M30 14 H130 L112 92 H48 Z" />
@@ -71,7 +73,10 @@ function FeederSvg({ phase, run, fill }: { phase: Phase; run: number; fill: numb
 }
 
 export default function Feeder({ food, portion }: { food: Food; portion: Portion }) {
+  const { t, lang } = useLang();
+  const F = t.feeder;
   const [phase, setPhase] = useState<Phase>("idle");
+  const [sentAt, setSentAt] = useState("");
   const [state, setState] = useState<FeederState | null>(null);
   const [run, setRun] = useState(0);
   const timer = useRef<number | undefined>(undefined);
@@ -87,6 +92,7 @@ export default function Feeder({ food, portion }: { food: Food; portion: Portion
     try {
       const res = await api.feeder(food.food_id, portion.meals);
       setState(res);
+      setSentAt(new Date().toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
       setRun((r) => r + 1);
       setPhase("dispensing");
       timer.current = window.setTimeout(() => setPhase("done"), 2200);
@@ -103,14 +109,14 @@ export default function Feeder({ food, portion }: { food: Food; portion: Portion
         <FeederSvg phase={phase} run={run} fill={phase === "done" ? 0.78 : 0.85} />
       </div>
       <div>
-        <p className="text-sm font-medium">Расписание кормушки</p>
+        <p className="text-sm font-medium">{F.schedule}</p>
         <ol className="mt-3 space-y-2">
           {portion.meals.map((m, i) => (
             <li key={m.time} className="flex items-center gap-3 text-sm tabular">
               <span className="w-12 text-ink-2">{m.time}</span>
               <span className="flex-1 h-px bg-line" />
               <span className={i === 0 && phase !== "idle" ? "font-medium" : ""}>
-                {m.grams.toLocaleString("ru-RU")} г
+                {fmt(m.grams, lang)} {t.common.g}
               </span>
             </li>
           ))}
@@ -118,22 +124,22 @@ export default function Feeder({ food, portion }: { food: Food; portion: Portion
 
         <div className="mt-6 flex flex-wrap items-center gap-4 min-h-12">
           <Button onClick={send} disabled={phase === "sending" || phase === "dispensing"}>
-            {phase === "done" ? "Отправить снова" : "Отправить в кормушку"}
+            {phase === "done" ? F.again : F.send}
           </Button>
           <AnimatePresence mode="wait">
             {phase === "dispensing" && (
               <motion.span key="d" className="text-sm text-ink-2 tabular" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                Выдаём {first.time}: <CountUp value={first.grams} decimals={1} duration={1.8} /> г
+                {F.dispensing(first.time)}<CountUp value={first.grams} decimals={1} duration={1.8} /> {t.common.g}
               </motion.span>
             )}
             {phase === "done" && (
               <motion.span key="ok" className="text-sm text-safe-ink font-medium flex items-center gap-1.5" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-                <Icon name="check" size={16} /> Расписание сохранено на устройстве
+                <Icon name="check" size={16} /> {F.saved}
               </motion.span>
             )}
             {phase === "error" && (
               <motion.span key="e" className="text-sm text-risk-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                Кормушка не ответила, попробуйте ещё раз
+                {F.error}
               </motion.span>
             )}
           </AnimatePresence>
@@ -141,7 +147,7 @@ export default function Feeder({ food, portion }: { food: Food; portion: Portion
 
         {state && phase === "done" && (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 text-xs text-ink-3 font-mono">
-            {state.device} · {state.log[0]}
+            {F.device} · {sentAt} {F.received(state.schedule.meals.length)}
           </motion.p>
         )}
       </div>

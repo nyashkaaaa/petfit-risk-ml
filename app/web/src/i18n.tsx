@@ -1,0 +1,623 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Freq } from "./api";
+
+/** All text of the site in two languages. `en` must have exactly the same keys as `ru` (TypeScript checks it). */
+
+export type Lang = "ru" | "en";
+export type Level = "low" | "medium" | "high";
+
+const plural = (n: number, one: string, few: string, many: string) => {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b > 1 && b < 5) return few;
+  if (b === 1) return one;
+  return many;
+};
+
+const ru = {
+  locale: "ru-RU",
+  header: { home: "На главную", start: "Пройти тест", again: "Пройти заново", lang: "Язык сайта" },
+  footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Не заменяет консультацию ветеринара" },
+  common: { less: "меньше", more: "больше", years: "лет", kg: "кг", g: "г", kcal: "ккал", min: "мин" },
+  freq: { never: "Никогда", rarely: "Редко", sometimes: "Иногда", often: "Часто" } as Record<Freq, string>,
+  yes: "Да",
+  no: "Нет",
+
+  intro: {
+    title: "Заметить лишний вес до того, как он появился",
+    lead: "PetFit оценивает риск ожирения у кошки по ответам владельца, объясняет главные причины, составляет план на неделю и рассчитывает дневную порцию из корма, который вы покупаете.",
+    cta: "Пройти тест",
+    ctaNote: "около 2 минут, без регистрации",
+    example: "Пример результата",
+    exampleCat: "Барсик, 7 лет",
+    exampleBars: ["Выпрашивает еду", "Миска всегда полная", "Играет каждый день"],
+    dataTitle: "На чём построен PetFit",
+    data: [
+      { title: "Опрос владельцев", text: "1 390 кошек из Австралии, 116 вопросов о кормлении, поведении и уходе. У каждой четвёртой (336 кошек) владелец отметил лишний вес." },
+      { title: "Модель", text: "Random Forest, лучшая из 5 моделей (LogReg, Random Forest, XGBoost, SVM, MLP). Находит 82% кошек с лишним весом на тестовой выборке." },
+      { title: "Корма Казахстана", text: "36 кормов 10 брендов из магазинов czv.kz и satu.kz: калорийность и доля белков, жиров и углеводов для расчёта порции." },
+    ],
+    howTitle: "Как это работает",
+    begin: "Начать",
+    steps: [
+      { title: "Ответьте на 14 вопросов", text: "О кормлении, поведении и образе жизни. Вес кошки модель не видит: риск оценивается по привычкам, до того как вес вырос." },
+      { title: "Посмотрите, что изменить", text: "Модель объясняет причины риска, а режим «что если» показывает, как риск упадёт, если поменять привычки." },
+      { title: "Получите план", text: "Челлендж на 7 дней, расписание игр и прогулок с напоминаниями в календаре и порция корма для умной кормушки." },
+    ],
+  },
+
+  survey: {
+    step: (i: number, n: number) => `Шаг ${i} из ${n}`,
+    back: "Назад",
+    next: "Дальше",
+    finish: "Узнать результат",
+    steps: { cat: "О кошке", food: "Кормление", behaviour: "Поведение", owner: "О вас" },
+    q: {
+      age: "Сколько лет кошке?",
+      sex: "Пол",
+      neutered: "Кошка стерилизована?",
+      breed: "Порода",
+      weight: "Сколько весит кошка?",
+      weightNote: "Нужно только для расчёта порции. Модель вес не видит: она оценивает риск по привычкам.",
+      diet: "Чем в основном кормите?",
+      feeding: "Как часто кормите?",
+      treats: "Даёте лакомства?",
+      humanFood: "Даёте еду со своего стола?",
+      begs: "Кошка выпрашивает еду?",
+      givesIn: "Если просит, вы обычно даёте?",
+      play: "Как часто вы играете с кошкой?",
+      outdoor: "Кошка выходит на улицу?",
+      source: "Откуда у вас кошка?",
+      chubby: "Согласны ли вы: «пухлая кошка = счастливая кошка»?",
+      chubbyNote: "1: совсем не согласен, 5: полностью согласен",
+    },
+    a: {
+      female: "Кошка",
+      male: "Кот",
+      mixed: "Беспородная",
+      purebred: "Породистая",
+      dry: "Сухой корм",
+      wet: "Влажный корм",
+      mixedDiet: "Сухой и влажный",
+      other: "Другое",
+      f1: "1 раз в день",
+      f2: "2 раза",
+      f3: "3 и больше",
+      free: "Миска всегда полная",
+      daily: "Каждый день",
+      weekly: "Раз в неделю",
+      rarely: "Редко",
+      indoor: "Только дома",
+      yard: "Во двор",
+      street: "Гуляет свободно",
+      shelter: "Приют",
+      breeder: "Заводчик",
+      friends: "От знакомых",
+      streetSrc: "С улицы",
+      petshop: "Зоомагазин",
+    },
+  },
+
+  /** What the cat companion says after an answer. */
+  cat: {
+    hello: "Мяу! Я буду рядом, пока вы отвечаете.",
+    age: (y: number): string => (y < 1 ? "Я ещё котёнок, мне нужно много энергии!" : y >= 11 ? "С возрастом я двигаюсь меньше, следите за порцией." : "Отличный возраст для игр!"),
+    male: "Коты в среднем чуть чаще набирают вес.",
+    female: "Мур, приятно познакомиться!",
+    neuteredYes: "После стерилизации мне нужно меньше калорий.",
+    neuteredNo: "Понял, записываю.",
+    weight: "Вес нужен только для порции, модель его не видит.",
+    breedMixed: "Беспородные коты самые обаятельные!",
+    breedPure: "Породистый? Звучит гордо, мур.",
+    dry: "Сухой корм очень калорийный, его лучше взвешивать.",
+    wet: "Влажный корм: меньше калорий в каждом грамме.",
+    mixedDiet: "Смешанное питание, хороший баланс.",
+    free: "Полная миска? Ням-ням-ням...",
+    scheduled: "Еда по расписанию, люблю порядок.",
+    treatsMuch: "Лакомства! Только они тоже считаются в калории.",
+    treatsLittle: "Немного лакомств, без фанатизма.",
+    tableMuch: "Еда со стола вкусная, но солёная и жирная.",
+    tableLittle: "Правильно, у людей своя еда.",
+    begsMuch: "Мяу? Ещё кусочек? Пожа-а-алуйста!",
+    begsLittle: "Я терпеливо жду своего времени.",
+    givesInYes: "Ура, мой план сработал!",
+    givesInNo: "Ладно, тогда поиграем?",
+    playDaily: "Играем каждый день! Лучшая привычка.",
+    playRarely: "Мне скучновато... Может, поиграем?",
+    indoor: "Домашний кот: значит, двигаться нужно дома.",
+    outside: "Свежий воздух и много движения!",
+    source: "Спасибо, что взяли меня домой!",
+    chubbyHigh: "Пухлый не всегда значит счастливый...",
+    chubbyLow: "Согласен, здоровый вес важнее.",
+  },
+
+  loading: { title: "Взвешиваем привычки...", note: "Random Forest считает риск и объясняет причины" },
+
+  result: {
+    error: "Сервер не отвечает",
+    errorHint: "Запустите API командой",
+    errorHint2: "и обновите страницу.",
+    level: { low: "Низкий риск", medium: "Средний риск", high: "Высокий риск" } as Record<Level, string>,
+    title: {
+      low: "Привычки кошки в порядке",
+      medium: "Есть привычки, которые стоит поправить",
+      high: "Привычки кошки повышают риск ожирения",
+    } as Record<Level, string>,
+    levelNote: {
+      low: "Сохраняйте режим и взвешивайте кошку раз в месяц.",
+      medium: "Пара небольших изменений заметно снизит риск. Попробуйте режим «что если» ниже.",
+      high: "Начните с плана на неделю ниже и покажите кошку ветеринару, чтобы он оценил фигуру по шкале BCS.",
+    } as Record<Level, string>,
+    ratioUp: (r: string) => `Оценка в ${r} раза выше, чем у средней кошки в опросе.`,
+    ratioDown: "Оценка ниже, чем у средней кошки в опросе.",
+    ratioSame: "Оценка примерно как у средней кошки в опросе.",
+    gaugeNote: "Оценка риска, что фигура кошки на 4-5 баллов из 5 (лишний вес или ожирение).",
+    baselineMark: (p: number) => `черта на шкале: средняя кошка в опросе, ${p}%`,
+    factorsTitle: "Что влияет на оценку",
+    factorsNote: "Вклад каждого ответа в предсказание модели (SHAP)",
+    lower: "← снижает",
+    higher: "повышает →",
+    gaugeAria: (p: number, b: number) => `Оценка риска ${p}%, средняя кошка ${b}%`,
+    model: (v: string, t: number) => `Модель: ${v}. Порог риска ${t}%.`,
+    levelScale: "Уровни: до 38% низкий, 38-55% средний, от 55% высокий",
+  },
+
+  factor: {
+    "beg.food": "Выпрашивает еду",
+    "give.in.beg": "Владелец уступает",
+    age_group: "Возраст",
+    "rt.chubby": "«Пухлая кошка = счастливая»",
+    "neuter.status": "Стерилизация",
+    "feeding.frq": "Режим кормления",
+    diet_type: "Тип корма",
+    "frq.snack": "Лакомства",
+    "frq.humanfood": "Еда со стола",
+    "frq.play": "Игры",
+    indoor: "Выход на улицу",
+    sex: "Пол",
+    breed_group: "Порода",
+    "cat.source": "Откуда кошка",
+  } as Record<string, string>,
+  chubbyValue: (n: number) => `${n} из 5`,
+
+  whatif: {
+    title: "Что если поменять привычки?",
+    lead: "Включайте изменения и смотрите, как модель пересчитывает риск. Цифра рядом с каждым пунктом: насколько он один снижает оценку.",
+    now: "Сейчас",
+    after: "С изменениями",
+    noEffect: "≈ 0",
+    noEffectHint: "Модель не видит заметного эффекта в данных, но для здоровья это всё равно полезно",
+    none: "Хорошие новости: менять почти нечего, привычки уже здоровые.",
+    reset: "Сбросить",
+    levelChange: (a: string, b: string) => `Уровень: ${a} → ${b}`,
+    points: (d: number) => `${d > 0 ? "+" : "−"}${Math.abs(d)} п.п.`,
+    catSays: { better: "Чувствую себя легче!", same: "Попробуйте включить что-нибудь справа", worse: "Хм, так стало хуже" },
+    changes: {
+      begs: "Кормить строго по расписанию, чтобы кошка меньше выпрашивала",
+      gives_in: "Не давать еду в ответ на просьбу, а играть или гладить",
+      feeding: "Убрать полную миску и кормить 2 раза в день",
+      treats: "Лакомства не чаще пары раз в неделю",
+      human_food: "Совсем не давать еду со стола",
+      play: "Играть каждый день по 10-15 минут",
+      outdoor: "Гулять на шлейке или выпускать во двор",
+      diet_type: "Заменить часть сухого корма влажным",
+      chubby_ok: "Узнать, как выглядит здоровый вес по шкале BCS",
+    } as Record<string, string>,
+  },
+
+  plan: {
+    title: "План на 7 дней",
+    lead: "Выберите 1-3 привычки, отмечайте каждый день, что получилось. Прогресс сохраняется в этом браузере.",
+    add: "В план",
+    added: "В плане",
+    day: (d: number) => `День ${d}`,
+    progress: (a: number, b: number) => `Выполнено ${a} из ${b}`,
+    empty: "Добавьте хотя бы одну привычку из карточек выше, и здесь появится таблица на неделю.",
+    done: "Неделя пройдена! Кошка гордится вами.",
+    clear: "Начать заново",
+    tips: {
+      "beg.food": { title: "Еда по расписанию", text: "Когда кошка знает время еды, она просит реже. Кормите в одно и то же время." },
+      "give.in.beg": { title: "Внимание вместо еды", text: "На просьбу отвечайте игрой или лаской: внимание кошке часто важнее корма." },
+      "rt.chubby": { title: "Проверить фигуру", text: "Прощупайте рёбра: их должно быть легко найти. Сравните со шкалой BCS у ветеринара." },
+      "feeding.frq": { title: "Отмерять порцию", text: "Уберите постоянно полную миску: отмерьте дневную норму и делите её на 2-4 кормления." },
+      diet_type: { title: "Взвешивать сухой корм", text: "Сухой корм в 5 раз калорийнее влажного. Отмеряйте его весами, а не на глаз." },
+      "frq.snack": { title: "Лакомства в норме", text: "Лакомства считаются в дневную норму. Держите их в пределах 10% калорий." },
+      "frq.humanfood": { title: "Без еды со стола", text: "Еда со стола добавляет калории и соль. Лучше отказаться от неё совсем." },
+      "frq.play": { title: "Игра 2 раза в день", text: "10-15 минут активной игры с удочкой заметно увеличивают расход энергии." },
+      indoor: { title: "Больше движения дома", text: "Полки, когтеточки, игрушки-кормушки и прогулки на шлейке помогают двигаться больше." },
+      "neuter.status": { title: "Пересчитать порцию", text: "После стерилизации нужно примерно на 20-30% меньше калорий. Порция рассчитана ниже." },
+      age_group: { title: "Взвешивание раз в неделю", text: "С возрастом обмен веществ замедляется. Регулярное взвешивание покажет набор веса рано." },
+      keep: { title: "Сохранять режим", text: "Привычки уже хорошие. Взвешивайте кошку раз в неделю, чтобы так и оставалось." },
+    } as Record<string, { title: string; text: string }>,
+  },
+
+  schedule: {
+    title: "Расписание ухода с напоминаниями",
+    lead: "Мы предложили расписание по уровню риска. Поменяйте время и дни, затем добавьте его в календарь телефона: напоминания придут за 10 минут.",
+    play: "Игровые сессии",
+    playNote: (m: number) => `по ${m} минут с удочкой или мячиком`,
+    walk: "Прогулки на шлейке",
+    walkNote: (m: number) => `по ${m} минут, начинайте с 5 минут у двери`,
+    weigh: "Взвешивание",
+    weighNote: "раз в неделю, записывайте вес",
+    addSession: "Добавить сессию",
+    remove: "Убрать",
+    on: "Вкл",
+    off: "Выкл",
+    week: "Неделя",
+    days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    export: "Добавить в календарь",
+    exportHint: "Скачается файл .ics. На iPhone откройте его, и события добавятся в Календарь. На Android откройте файл через Google Календарь. На компьютере: двойной клик или импорт в календарь.",
+    exported: "Файл скачан",
+    eventPlay: "Поиграть с кошкой",
+    eventPlayDesc: "PetFit: 10-15 минут активной игры с удочкой или мячиком.",
+    eventWalk: "Прогулка с кошкой на шлейке",
+    eventWalkDesc: "PetFit: спокойная прогулка, начинайте с коротких выходов.",
+    eventWeigh: "Взвесить кошку",
+    eventWeighDesc: "PetFit: взвесьте кошку и запишите вес. Если вес растёт, пересчитайте порцию.",
+    perWeek: (n: number) => `${n} ${plural(n, "раз", "раза", "раз")} в неделю`,
+  },
+
+  portion: {
+    title: "Сколько давать в день",
+    lead: (w: string) => `Выберите корм, который покупаете. Порция считается от энергии покоя кошки весом ${w} кг и калорийности корма.`,
+    dry: "Сухой",
+    wet: "Влажный",
+    search: "Бренд или вкус",
+    searchAria: "Поиск корма",
+    listAria: "Корма",
+    notFound: "Ничего не найдено",
+    loading: "Загружаем корма...",
+    failed: "Не удалось рассчитать порцию. Проверьте, что API запущен, и выберите корм ещё раз.",
+    pick: "Выберите корм в списке, и здесь появится дневная порция",
+    perDay: " г в день",
+    per100: "на 100 г",
+    atwater: " (рассчитано по формуле Этуотера)",
+    meals: "Кормлений в день",
+    factor: (f: string, note: string) => `Коэффициент ${f}: ${note}. Норму стоит согласовать с ветеринаром.`,
+    carbs: (p: number) => `В этом корме ${p}% энергии из углеводов, это выше среднего для сухих кормов (33%).`,
+    notes: {
+      "2.5": "котёнок: растущему организму нужно больше энергии",
+      "1": "есть риск ожирения: порция на уровне энергии покоя, без запаса",
+      "1.1": "пожилая кошка: обмен веществ замедляется",
+      "1.2": "стерилизованная взрослая кошка",
+      "1.4": "нестерилизованная взрослая кошка",
+    } as Record<string, string>,
+  },
+
+  feeder: {
+    aria: "Схема умной кормушки",
+    schedule: "Расписание кормушки",
+    send: "Отправить в кормушку",
+    again: "Отправить снова",
+    dispensing: (t: string) => `Выдаём ${t}: `,
+    saved: "Расписание сохранено на устройстве",
+    error: "Кормушка не ответила, попробуйте ещё раз",
+    device: "PetFit Feeder (симуляция)",
+    received: (n: number) => `расписание получено: ${n} ${plural(n, "кормление", "кормления", "кормлений")}`,
+  },
+};
+
+type Dict = typeof ru;
+
+const en: Dict = {
+  locale: "en-GB",
+  header: { home: "Home", start: "Take the test", again: "Start again", lang: "Site language" },
+  footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Not a replacement for a vet visit" },
+  common: { less: "less", more: "more", years: "y", kg: "kg", g: "g", kcal: "kcal", min: "min" },
+  freq: { never: "Never", rarely: "Rarely", sometimes: "Sometimes", often: "Often" },
+  yes: "Yes",
+  no: "No",
+
+  intro: {
+    title: "Spot extra weight before it appears",
+    lead: "PetFit estimates a cat's obesity risk from the owner's answers, explains the main reasons, builds a 7-day plan and calculates the daily portion of the food you actually buy.",
+    cta: "Take the test",
+    ctaNote: "about 2 minutes, no sign-up",
+    example: "Example result",
+    exampleCat: "Barsik, 7 years",
+    exampleBars: ["Begs for food", "Bowl always full", "Plays every day"],
+    dataTitle: "What PetFit is built on",
+    data: [
+      { title: "Owner survey", text: "1,390 cats from Australia, 116 questions about feeding, behaviour and care. Every fourth owner (336 cats) reported extra weight." },
+      { title: "Model", text: "Random Forest, the best of 5 models (LogReg, Random Forest, XGBoost, SVM, MLP). It finds 82% of overweight cats in the test set." },
+      { title: "Kazakhstan foods", text: "36 foods of 10 brands from czv.kz and satu.kz: calories and protein, fat and carb shares for the portion." },
+    ],
+    howTitle: "How it works",
+    begin: "Start",
+    steps: [
+      { title: "Answer 14 questions", text: "About feeding, behaviour and lifestyle. The model never sees the cat's weight: it judges the habits, before the weight goes up." },
+      { title: "See what to change", text: "The model explains the reasons, and the what-if mode shows how much the risk drops if habits change." },
+      { title: "Get a plan", text: "A 7-day challenge, a play and walk schedule with calendar reminders, and a food portion for the smart feeder." },
+    ],
+  },
+
+  survey: {
+    step: (i, n) => `Step ${i} of ${n}`,
+    back: "Back",
+    next: "Next",
+    finish: "See the result",
+    steps: { cat: "Your cat", food: "Feeding", behaviour: "Behaviour", owner: "About you" },
+    q: {
+      age: "How old is your cat?",
+      sex: "Sex",
+      neutered: "Is your cat neutered?",
+      breed: "Breed",
+      weight: "How much does your cat weigh?",
+      weightNote: "Used only for the portion. The model does not see the weight: it judges the habits.",
+      diet: "What do you mostly feed?",
+      feeding: "How often do you feed?",
+      treats: "Do you give treats?",
+      humanFood: "Do you give food from your table?",
+      begs: "Does your cat beg for food?",
+      givesIn: "When it begs, do you usually give food?",
+      play: "How often do you play with your cat?",
+      outdoor: "Does your cat go outside?",
+      source: "Where did you get your cat?",
+      chubby: "Do you agree: \"a chubby cat is a happy cat\"?",
+      chubbyNote: "1: strongly disagree, 5: strongly agree",
+    },
+    a: {
+      female: "Female",
+      male: "Male",
+      mixed: "Mixed breed",
+      purebred: "Purebred",
+      dry: "Dry food",
+      wet: "Wet food",
+      mixedDiet: "Dry and wet",
+      other: "Other",
+      f1: "Once a day",
+      f2: "Twice",
+      f3: "3 or more",
+      free: "Bowl always full",
+      daily: "Every day",
+      weekly: "Once a week",
+      rarely: "Rarely",
+      indoor: "Indoor only",
+      yard: "Into the yard",
+      street: "Roams freely",
+      shelter: "Shelter",
+      breeder: "Breeder",
+      friends: "From friends",
+      streetSrc: "From the street",
+      petshop: "Pet shop",
+    },
+  },
+
+  cat: {
+    hello: "Meow! I'll keep you company while you answer.",
+    age: (y) => (y < 1 ? "I'm still a kitten, I need lots of energy!" : y >= 11 ? "Older cats move less, so watch my portion." : "A great age for playing!"),
+    male: "Male cats gain weight a bit more often.",
+    female: "Purr, nice to meet you!",
+    neuteredYes: "After neutering I need fewer calories.",
+    neuteredNo: "Got it, noted.",
+    weight: "The weight is only for the portion, the model never sees it.",
+    breedMixed: "Mixed-breed cats are the most charming!",
+    breedPure: "Purebred? Sounds fancy, purr.",
+    dry: "Dry food is very dense in calories, better weigh it.",
+    wet: "Wet food: fewer calories in every gram.",
+    mixedDiet: "Mixed diet, a nice balance.",
+    free: "A full bowl? Nom-nom-nom...",
+    scheduled: "Meals on schedule, I like order.",
+    treatsMuch: "Treats! They count as calories too, though.",
+    treatsLittle: "A few treats, nothing crazy.",
+    tableMuch: "Table food is tasty, but salty and fatty.",
+    tableLittle: "Right, humans have their own food.",
+    begsMuch: "Meow? One more bite? Ple-e-ease!",
+    begsLittle: "I wait patiently for my mealtime.",
+    givesInYes: "Yay, my plan worked!",
+    givesInNo: "Fine, let's play instead?",
+    playDaily: "We play every day! The best habit.",
+    playRarely: "I'm a bit bored... Shall we play?",
+    indoor: "An indoor cat: so I need to move at home.",
+    outside: "Fresh air and lots of movement!",
+    source: "Thank you for taking me home!",
+    chubbyHigh: "Chubby does not always mean happy...",
+    chubbyLow: "Agreed, a healthy weight matters more.",
+  },
+
+  loading: { title: "Weighing the habits...", note: "Random Forest is scoring the risk and explaining the reasons" },
+
+  result: {
+    error: "The server is not responding",
+    errorHint: "Start the API with",
+    errorHint2: "and reload the page.",
+    level: { low: "Low risk", medium: "Medium risk", high: "High risk" },
+    title: {
+      low: "Your cat's habits look healthy",
+      medium: "Some habits are worth adjusting",
+      high: "Your cat's habits raise the obesity risk",
+    },
+    levelNote: {
+      low: "Keep the routine and weigh your cat once a month.",
+      medium: "A couple of small changes will lower the risk noticeably. Try the what-if mode below.",
+      high: "Start with the 7-day plan below and show your cat to a vet to check its body condition score (BCS).",
+    },
+    ratioUp: (r) => `The score is ${r} times higher than for the average cat in the survey.`,
+    ratioDown: "The score is lower than for the average cat in the survey.",
+    ratioSame: "The score is about the same as for the average cat in the survey.",
+    gaugeNote: "Risk score that the cat's body condition is 4-5 out of 5 (overweight or obese).",
+    baselineMark: (p) => `mark on the scale: average cat in the survey, ${p}%`,
+    factorsTitle: "What drives the score",
+    factorsNote: "Contribution of each answer to the model's prediction (SHAP)",
+    lower: "← lowers",
+    higher: "raises →",
+    gaugeAria: (p, b) => `Risk score ${p}%, average cat ${b}%`,
+    model: (v, t) => `Model: ${v}. Risk threshold ${t}%.`,
+    levelScale: "Levels: below 38% low, 38-55% medium, from 55% high",
+  },
+
+  factor: {
+    "beg.food": "Begs for food",
+    "give.in.beg": "Owner gives in",
+    age_group: "Age",
+    "rt.chubby": "\"A chubby cat is happy\"",
+    "neuter.status": "Neutered",
+    "feeding.frq": "Feeding routine",
+    diet_type: "Food type",
+    "frq.snack": "Treats",
+    "frq.humanfood": "Table food",
+    "frq.play": "Play",
+    indoor: "Goes outside",
+    sex: "Sex",
+    breed_group: "Breed",
+    "cat.source": "Where from",
+  },
+  chubbyValue: (n) => `${n} of 5`,
+
+  whatif: {
+    title: "What if the habits change?",
+    lead: "Switch changes on and watch the model recalculate the risk. The number next to each item shows how much that change alone lowers the score.",
+    now: "Now",
+    after: "With changes",
+    noEffect: "≈ 0",
+    noEffectHint: "The model sees no clear effect in the data, but it is still good for health",
+    none: "Good news: there is almost nothing to change, the habits are already healthy.",
+    reset: "Reset",
+    levelChange: (a, b) => `Level: ${a} → ${b}`,
+    points: (d) => `${d > 0 ? "+" : "−"}${Math.abs(d)} pp`,
+    catSays: { better: "I feel lighter already!", same: "Try switching something on", worse: "Hmm, that made it worse" },
+    changes: {
+      begs: "Feed strictly on schedule so the cat begs less",
+      gives_in: "Answer begging with play or petting, not food",
+      feeding: "Remove the full bowl and feed twice a day",
+      treats: "Treats no more than a couple of times a week",
+      human_food: "No food from the table at all",
+      play: "Play every day for 10-15 minutes",
+      outdoor: "Walk on a harness or let the cat into the yard",
+      diet_type: "Replace part of the dry food with wet food",
+      chubby_ok: "Learn what a healthy weight looks like (BCS scale)",
+    },
+  },
+
+  plan: {
+    title: "7-day plan",
+    lead: "Pick 1-3 habits and tick off every day that went well. Progress is saved in this browser.",
+    add: "Add to plan",
+    added: "In the plan",
+    day: (d) => `Day ${d}`,
+    progress: (a, b) => `${a} of ${b} done`,
+    empty: "Add at least one habit from the cards above and a weekly table will appear here.",
+    done: "Week completed! Your cat is proud of you.",
+    clear: "Start over",
+    tips: {
+      "beg.food": { title: "Meals on schedule", text: "When a cat knows its mealtimes, it begs less. Feed at the same times every day." },
+      "give.in.beg": { title: "Attention, not food", text: "Answer begging with play or petting: attention often matters more to a cat than food." },
+      "rt.chubby": { title: "Check the body shape", text: "Feel the ribs: they should be easy to find. Compare with the BCS scale at the vet." },
+      "feeding.frq": { title: "Measure the portion", text: "Remove the always-full bowl: measure the daily amount and split it into 2-4 meals." },
+      diet_type: { title: "Weigh the dry food", text: "Dry food has 5 times more calories than wet. Measure it with scales, not by eye." },
+      "frq.snack": { title: "Treats within limits", text: "Treats count towards daily calories. Keep them under 10% of the total." },
+      "frq.humanfood": { title: "No table food", text: "Table food adds calories and salt. Better to stop it completely." },
+      "frq.play": { title: "Play twice a day", text: "10-15 minutes of active play with a wand toy clearly increases energy use." },
+      indoor: { title: "More movement at home", text: "Shelves, scratching posts, puzzle feeders and harness walks help the cat move more." },
+      "neuter.status": { title: "Recalculate the portion", text: "After neutering a cat needs about 20-30% fewer calories. The portion is calculated below." },
+      age_group: { title: "Weekly weigh-in", text: "Metabolism slows down with age. Regular weighing shows weight gain early." },
+      keep: { title: "Keep the routine", text: "The habits are already good. Weigh your cat once a week to keep it that way." },
+    },
+  },
+
+  schedule: {
+    title: "Care schedule with reminders",
+    lead: "We suggested a schedule based on the risk level. Change the times and days, then add it to your phone calendar: reminders arrive 10 minutes before.",
+    play: "Play sessions",
+    playNote: (m) => `${m} minutes each with a wand toy or a ball`,
+    walk: "Harness walks",
+    walkNote: (m) => `${m} minutes each, start with 5 minutes by the door`,
+    weigh: "Weigh-in",
+    weighNote: "once a week, write the weight down",
+    addSession: "Add session",
+    remove: "Remove",
+    on: "On",
+    off: "Off",
+    week: "Week",
+    days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+    export: "Add to calendar",
+    exportHint: "An .ics file will download. On iPhone open it and the events go into Calendar. On Android open the file with Google Calendar. On a computer: double-click it or import it into your calendar.",
+    exported: "File downloaded",
+    eventPlay: "Play with the cat",
+    eventPlayDesc: "PetFit: 10-15 minutes of active play with a wand toy or a ball.",
+    eventWalk: "Harness walk with the cat",
+    eventWalkDesc: "PetFit: a calm walk, start with short trips outside.",
+    eventWeigh: "Weigh the cat",
+    eventWeighDesc: "PetFit: weigh your cat and write it down. If the weight goes up, recalculate the portion.",
+    perWeek: (n) => `${n} ${n === 1 ? "time" : "times"} a week`,
+  },
+
+  portion: {
+    title: "How much to feed per day",
+    lead: (w) => `Pick the food you buy. The portion is based on the resting energy of a ${w} kg cat and the food's calories.`,
+    dry: "Dry",
+    wet: "Wet",
+    search: "Brand or flavour",
+    searchAria: "Search food",
+    listAria: "Foods",
+    notFound: "Nothing found",
+    loading: "Loading foods...",
+    failed: "Could not calculate the portion. Check that the API is running and pick the food again.",
+    pick: "Pick a food from the list and the daily portion will appear here",
+    perDay: " g per day",
+    per100: "per 100 g",
+    atwater: " (calculated with the Atwater formula)",
+    meals: "Meals per day",
+    factor: (f, note) => `Factor ${f}: ${note}. Agree the amount with your vet.`,
+    carbs: (p) => `${p}% of this food's energy comes from carbs, above the average for dry food (33%).`,
+    notes: {
+      "2.5": "kitten: a growing body needs more energy",
+      "1": "obesity risk: portion at resting energy, no extra",
+      "1.1": "senior cat: metabolism slows down",
+      "1.2": "neutered adult cat",
+      "1.4": "intact adult cat",
+    },
+  },
+
+  feeder: {
+    aria: "Smart feeder diagram",
+    schedule: "Feeder schedule",
+    send: "Send to the feeder",
+    again: "Send again",
+    dispensing: (t) => `Dispensing ${t}: `,
+    saved: "Schedule saved on the device",
+    error: "The feeder did not respond, try again",
+    device: "PetFit Feeder (simulation)",
+    received: (n) => `schedule received: ${n} ${n === 1 ? "meal" : "meals"}`,
+  },
+};
+
+const DICTS: Record<Lang, Dict> = { ru, en };
+
+function storedLang(): Lang {
+  try {
+    const v = window.localStorage.getItem("petfit-lang");
+    if (v === "ru" || v === "en") return v;
+  } catch {
+    /* storage can be blocked; fall back to Russian */
+  }
+  return "ru";
+}
+
+const Ctx = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) => void }>({ lang: "ru", t: ru, setLang: () => {} });
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(storedLang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = lang === "ru" ? "PetFit: риск ожирения у кошки" : "PetFit: cat obesity risk";
+  }, [lang]);
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try {
+      window.localStorage.setItem("petfit-lang", l);
+    } catch {
+      /* ignore */
+    }
+  };
+  return <Ctx.Provider value={{ lang, t: DICTS[lang], setLang }}>{children}</Ctx.Provider>;
+}
+
+export const useLang = () => useContext(Ctx);
+
+/** Number in the current language: "4,5" in Russian, "4.5" in English. */
+export function fmt(n: number, lang: Lang, digits = 1) {
+  return n.toLocaleString(DICTS[lang].locale, { maximumFractionDigits: digits });
+}
