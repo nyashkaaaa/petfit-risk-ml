@@ -1,0 +1,17 @@
+# Same "pomegranate & olive" palette as the React site.
+[theme]
+base = "light"
+primaryColor = "#8b1c2c"
+backgroundColor = "#fdf8f0"
+secondaryBackgroundColor = "#f8eee7"
+textColor = "#2b1416"
+font = "Onest:https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap"
+baseRadius = "large"
+borderColor = "#ecdcd3"
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

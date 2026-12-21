@@ -1,0 +1,96 @@
+export type Freq = "never" | "rarely" | "sometimes" | "often";
+
+export interface Survey {
+  age_years: number;
+  sex: "male" | "female";
+  neutered: boolean;
+  breed: "mixed" | "purebred";
+  source: "shelter" | "breeder" | "friends" | "street" | "petshop" | "other";
+  outdoor: "indoor" | "yard" | "street";
+  diet_type: "dry" | "wet" | "mixed" | "other";
+  feeding: "free" | "1" | "2" | "3+";
+  treats: Freq;
+  human_food: Freq;
+  begs: Freq;
+  gives_in: boolean;
+  play: "daily" | "weekly" | "rarely";
+  chubby_ok: number;
+}
+
+/** Survey answers plus the weight, which is used only for the portion and never sent to the model. */
+export type Answers = Survey & { weight_kg: number };
+
+export interface Factor {
+  feature: string;
+  label: string;
+  value: string;
+  impact: number;
+}
+
+export interface Prediction {
+  probability: number;
+  at_risk: boolean;
+  threshold: number;
+  baseline: number;
+  factors: Factor[];
+  model_version: string;
+}
+
+export interface Food {
+  food_id: string;
+  brand: string;
+  product: string;
+  form: "dry" | "wet";
+  kcal_per_100g: number;
+  kcal_source: "label" | "atwater";
+  carb_pct_me: number;
+  protein_pct_me: number;
+  fat_pct_me: number;
+  shop: string;
+}
+
+export interface Meal {
+  time: string;
+  grams: number;
+}
+
+export interface Portion {
+  food_id: string;
+  kcal_per_100g: number;
+  kcal_per_day: number;
+  grams_per_day: number;
+  factor: number;
+  factor_note: string;
+  meals: Meal[];
+}
+
+export interface FeederState {
+  status: string;
+  device: string;
+  schedule: { food: string; meals: Meal[]; total_g: number };
+  log: string[];
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  predict: ({ weight_kg: _omit, ...survey }: Answers) => call<Prediction>("/predict", survey),
+  foods: () => call<Food[]>("/foods"),
+  portion: (body: {
+    weight_kg: number;
+    age_years: number;
+    neutered: boolean;
+    at_risk: boolean;
+    food_id: string;
+    meals: number;
+  }) => call<Portion>("/portion", body),
+  feeder: (food_id: string, meals: Meal[]) => call<FeederState>("/feeder", { food_id, meals }),
+};

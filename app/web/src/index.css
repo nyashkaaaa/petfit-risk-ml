@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+
+/* Palette "pomegranate & olive": olive = not at risk, pomegranate = at risk, blush = soft accent.
+   Every text colour passes 4.5:1 on paper, card and sand. */
+@theme {
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #fdf8f0;
+  --color-card: #ffffff;
+  --color-ink: #2b1416;
+  --color-ink-2: #6e5550;
+  --color-ink-3: #7d625c; /* 4.9:1 on sand */
+  --color-line: #ecdcd3;
+  --color-sand: #f8eee7;
+  --color-safe: #6c7342; /* olive leaf */
+  --color-safe-ink: #575d34;
+  --color-safe-soft: #e9ebdc;
+  --color-risk: #8b1c2c; /* pomegranate */
+  --color-risk-ink: #8b1c2c;
+  --color-risk-soft: #f2c6c2; /* blush */
+  --color-blush: #f2c6c2;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    caret-color: var(--color-risk);
+    scrollbar-color: var(--color-line) transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01";
+  }
+  ::selection {
+    background: var(--color-risk-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

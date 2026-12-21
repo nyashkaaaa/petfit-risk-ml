@@ -9,3 +9,5 @@ mlruns.db
 Untitled*.ipynb
 .env
 .DS_Store
+node_modules/
+app/web/dist/
