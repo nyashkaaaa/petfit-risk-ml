@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+
+/* Colours match the report charts: blue = not at risk, orange = at risk (notebook 01). */
+@theme {
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #faf7f2;
+  --color-card: #ffffff;
+  --color-ink: #1b1a17;
+  --color-ink-2: #6b665e;
+  --color-ink-3: #776f64; /* 4.6:1 on paper */
+  --color-line: #e8e2d8;
+  --color-sand: #f1ebe1;
+  /* fills use the chart colours; text uses the darker -ink variants to pass 4.5:1 */
+  --color-safe: #257de0;
+  --color-safe-ink: #1f6bc2;
+  --color-safe-soft: #e4effc;
+  --color-risk: #f47230;
+  --color-risk-ink: #b34d17;
+  --color-risk-soft: #fdebe1;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    caret-color: var(--color-risk);
+    scrollbar-color: var(--color-line) transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01";
+  }
+  ::selection {
+    background: var(--color-risk-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
