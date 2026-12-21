@@ -15,7 +15,7 @@ import requests
 import streamlit as st
 
 API = os.environ.get("PETFIT_API", "http://127.0.0.1:8000")
-RISK, SAFE, SAND, INK = "#f47230", "#257de0", "#f1ebe1", "#1b1a17"
+RISK, SAFE, SAND, INK = "#8b1c2c", "#6c7342", "#f8eee7", "#2b1416"  # pomegranate, olive leaf
 
 st.set_page_config(page_title="PetFit: риск ожирения у кошки", page_icon="🐈", layout="centered")
 
@@ -147,19 +147,23 @@ with right:
     df = df[df["impact"].abs() > 0.01].head(7)
     df["name"] = df["label"] + " (" + df["value"] + ")"
     df["dir"] = df["impact"].map(lambda v: "повышает" if v > 0 else "снижает")
-    bars = (
-        alt.Chart(df)
-        .mark_bar(cornerRadius=4)
-        .encode(
-            x=alt.X("impact:Q", title="← снижает   ·   повышает →", axis=alt.Axis(labels=False, ticks=False, grid=False)),
-            y=alt.Y("name:N", sort=None, title=None, axis=alt.Axis(labelLimit=220)),
-            color=alt.Color("dir:N", scale=alt.Scale(domain=["повышает", "снижает"], range=[RISK, SAFE]), legend=None),
-            tooltip=["label", "value", alt.Tooltip("impact:Q", format="+.2f")],
-        )
-        .properties(height=280)
+    # Label sits above its bar, so the chart keeps its full width on a phone.
+    m = float(df["impact"].abs().max()) * 1.05 or 1.0
+    df["left"] = -m
+    scale = alt.Scale(domain=[-m, m])
+    row = alt.Y("name:N", sort=None, axis=None)
+    base = alt.Chart(df).encode(y=row)
+    bars = base.mark_bar(cornerRadius=4, size=12, yOffset=3).encode(
+        x=alt.X("impact:Q", scale=scale, title="← снижает   ·   повышает →",
+                axis=alt.Axis(labels=False, ticks=False, grid=False, domain=False, titleColor=INK, titleFontWeight="normal")),
+        color=alt.Color("dir:N", scale=alt.Scale(domain=["повышает", "снижает"], range=[RISK, SAFE]), legend=None),
+        tooltip=["label", "value", alt.Tooltip("impact:Q", format="+.2f")],
     )
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#e8e2d8").encode(x="x:Q")
-    st.altair_chart(bars + rule, width="stretch")
+    names = base.mark_text(align="left", baseline="middle", dy=-13, fontSize=13, color=INK).encode(
+        x=alt.X("left:Q", scale=scale), text="name:N")
+    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#ecdcd3").encode(x=alt.X("x:Q", scale=scale))
+    chart = (rule + bars + names).properties(height=alt.Step(46)).configure_view(stroke=None)
+    st.altair_chart(chart, width="stretch")
 
 tips = [f for f in pred["factors"] if f["impact"] > 0.05 and f["feature"] in ADVICE][:4]
 if tips:

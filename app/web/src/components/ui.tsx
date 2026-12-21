@@ -24,8 +24,8 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2 font-semibold tracking-tight text-lg">
       <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="var(--color-ink)" />
-        <path d="M8 13l3-6 3 5h4l3-5 3 6v6a8 8 0 0 1-16 0z" fill="var(--color-risk)" />
+        <rect width="32" height="32" rx="8" fill="var(--color-risk)" />
+        <path d="M8 13l3-6 3 5h4l3-5 3 6v6a8 8 0 0 1-16 0z" fill="var(--color-blush)" />
       </svg>
       PetFit
     </span>

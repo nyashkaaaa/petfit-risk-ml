@@ -1,13 +1,13 @@
-# Same palette as the React site and the report charts.
+# Same "pomegranate & olive" palette as the React site.
 [theme]
 base = "light"
-primaryColor = "#1b1a17"
-backgroundColor = "#faf7f2"
-secondaryBackgroundColor = "#f1ebe1"
-textColor = "#1b1a17"
+primaryColor = "#8b1c2c"
+backgroundColor = "#fdf8f0"
+secondaryBackgroundColor = "#f8eee7"
+textColor = "#2b1416"
 font = "Onest:https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap"
 baseRadius = "large"
-borderColor = "#e8e2d8"
+borderColor = "#ecdcd3"
 showWidgetBorder = true
 
 [client]
