@@ -37,7 +37,7 @@ Full comparison: `notebooks/02_models.ipynb`
 ## Architecture
 ![Architecture](docs/architecture.png)
 
-Owner questionnaire (Streamlit) → FastAPI `POST /predict` → model + SHAP →
+Owner questionnaire (React + Motion) → FastAPI `POST /predict` → model + SHAP →
 daily portion from the food's kcal → result page → simulated smart feeder
 
 ## Project structure
@@ -57,13 +57,22 @@ pip install -r requirements.txt
 
 # 1. Reproduce the analysis: run notebooks 01 → 02 → 03 in order
 
-# 2. Start the API
-uvicorn app.api:app --reload
+# 2. Build the website once (needs Node.js 20+)
+cd app/web && npm install && npm run build && cd ../..
 
-# 3. Start the website (in a second terminal)
-streamlit run app/streamlit_app.py
+# 3. Start the API; it also serves the website
+uvicorn app.api:app --reload
 ```
-Open http://localhost:8501 in your browser.
+Open http://localhost:8000 in your browser. API docs: http://localhost:8000/docs.
+
+A Streamlit version of the same site uses the same API (for comparison):
+`streamlit run app/streamlit_app.py`, then open http://localhost:8501.
+
+To work on the website with hot reload, keep the API running and start `npm run dev` in `app/web`
+(http://localhost:5173, requests to `/api` are proxied to port 8000).
+
+Until `models/petfit_model.joblib` exists, the API uses a placeholder risk score (`app/model.py`)
+whose numbers are not fitted; the page shows which model answered.
 
 ## Screenshots
 

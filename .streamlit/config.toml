@@ -1,0 +1,17 @@
+# Same palette as the React site and the report charts.
+[theme]
+base = "light"
+primaryColor = "#1b1a17"
+backgroundColor = "#faf7f2"
+secondaryBackgroundColor = "#f1ebe1"
+textColor = "#1b1a17"
+font = "Onest:https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap"
+baseRadius = "large"
+borderColor = "#e8e2d8"
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
