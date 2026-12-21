@@ -34,6 +34,21 @@ and turns the prediction into practical feeding decisions.
 
 Full comparison: `notebooks/02_models.ipynb`
 
+## Website features
+- **Trained model in the API.** `app/model.py` loads `models/best_rf_xgb.joblib` (Random Forest, set B),
+  maps the 14 questionnaire answers to the survey columns and explains each prediction with SHAP.
+  Survey columns that the questionnaire does not ask are filled by the pipeline (median / most frequent answer).
+- **Risk levels.** Low (score below 38%), Medium (38-55%), High (from 55%). On the test set the share of really
+  overweight cats is 13%, 23% and 43% in these levels.
+- **What-if mode.** The owner switches habit changes on and off, and the model recalculates the risk live.
+- **7-day plan.** Advice cards for the answers that raise the risk; chosen habits become a daily checklist
+  (saved in the browser).
+- **Care schedule.** Play sessions, harness walks and a weekly weigh-in, suggested by the risk level and editable;
+  exported as an `.ics` file for the phone calendar with reminders 10 minutes before.
+- **Animated cat.** An SVG cat reacts to the answers in the questionnaire, stands on the scales while the model
+  is running and gets slimmer in the what-if mode.
+- **RU / EN switch** in the header.
+
 ## Architecture
 ![Architecture](docs/architecture.png)
 

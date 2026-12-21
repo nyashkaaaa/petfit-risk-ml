@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type Answers, type Food, type Portion } from "../api";
 import Feeder from "./Feeder";
 import { Card, Choice, CountUp } from "./ui";
+import { fmt, useLang } from "../i18n";
 
 export default function PortionPlanner({ answers, atRisk }: { answers: Answers; atRisk: boolean }) {
+  const { t, lang } = useLang();
+  const P = t.portion;
   const [foods, setFoods] = useState<Food[]>([]);
   const [form, setForm] = useState<"dry" | "wet">(answers.diet_type === "wet" ? "wet" : "dry");
   const [query, setQuery] = useState("");
@@ -36,13 +39,10 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
 
   return (
     <section className="mt-20" id="portion">
-      <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Сколько давать в день</h2>
-      <p className="mt-2 text-ink-2 max-w-2xl text-pretty">
-        Выберите корм, который покупаете. Порция считается от энергии покоя кошки весом {answers.weight_kg.toLocaleString("ru-RU")} кг
-        и калорийности корма.
-      </p>
+      <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">{P.title}</h2>
+      <p className="mt-2 text-ink-2 max-w-2xl text-pretty">{P.lead(fmt(answers.weight_kg, lang))}</p>
 
-      <div className="mt-8 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
         <Card className="p-5 sm:p-6 flex flex-col">
           <div className="flex flex-wrap items-center gap-3 justify-between">
             <Choice
@@ -50,20 +50,20 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
               value={form}
               onChange={(v) => setForm(v)}
               options={[
-                { value: "dry", label: "Сухой" },
-                { value: "wet", label: "Влажный" },
+                { value: "dry", label: P.dry },
+                { value: "wet", label: P.wet },
               ]}
             />
             <input
               type="search"
-              placeholder="Бренд или вкус"
-              aria-label="Поиск корма"
+              placeholder={P.search}
+              aria-label={P.searchAria}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-11 px-4 rounded-full border border-line bg-paper text-sm w-full sm:w-44 outline-none focus:border-ink"
             />
           </div>
-          <ul className="mt-4 -mx-2 max-h-[360px] overflow-y-auto overscroll-contain" role="listbox" aria-label="Корма">
+          <ul className="mt-4 -mx-2 max-h-[360px] overflow-y-auto overscroll-contain" role="listbox" aria-label={P.listAria}>
             {list.map((f) => {
               const active = f.food_id === foodId;
               return (
@@ -81,14 +81,14 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
                       <span className={`block text-xs truncate ${active ? "text-paper/70" : "text-ink-3"}`}>{f.product}</span>
                     </span>
                     <span className={`text-sm tabular shrink-0 ${active ? "text-paper/80" : "text-ink-2"}`}>
-                      {Math.round(f.kcal_per_100g)} ккал
+                      {Math.round(f.kcal_per_100g)} {t.common.kcal}
                     </span>
                   </button>
                 </li>
               );
             })}
-            {foods.length > 0 && list.length === 0 && <li className="px-3 py-6 text-sm text-ink-3">Ничего не найдено</li>}
-            {foods.length === 0 && <li className="px-3 py-6 text-sm text-ink-3">Загружаем корма…</li>}
+            {foods.length > 0 && list.length === 0 && <li className="px-3 py-6 text-sm text-ink-3">{P.notFound}</li>}
+            {foods.length === 0 && <li className="px-3 py-6 text-sm text-ink-3">{P.loading}</li>}
           </ul>
         </Card>
 
@@ -96,12 +96,12 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
           {failed ? (
             <div className="h-full min-h-[280px] grid place-items-center text-center">
               <p className="max-w-[34ch] text-ink-2">
-                Не удалось рассчитать порцию. Проверьте, что API запущен, и выберите корм ещё раз.
+                {P.failed}
               </p>
             </div>
           ) : !food || !portion ? (
             <div className="h-full min-h-[280px] grid place-items-center text-center text-ink-3">
-              <p className="max-w-[30ch]">Выберите корм в списке, и здесь появится дневная порция</p>
+              <p className="max-w-[30ch]">{P.pick}</p>
             </div>
           ) : (
             <div>
@@ -112,24 +112,24 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
                   </p>
                   <p className="mt-2 text-6xl font-semibold tracking-tight">
                     <CountUp value={portion.grams_per_day} />
-                    <span className="text-2xl text-ink-3 font-medium"> г в день</span>
+                    <span className="text-2xl text-ink-3 font-medium">{P.perDay}</span>
                   </p>
                   <p className="mt-2 text-sm text-ink-2 tabular">
-                    {portion.kcal_per_day} ккал · {Math.round(portion.kcal_per_100g)} ккал на 100 г
-                    {food.kcal_source === "atwater" && " (рассчитано по формуле Этуотера)"}
+                    {portion.kcal_per_day} {t.common.kcal} · {Math.round(portion.kcal_per_100g)} {t.common.kcal} {P.per100}
+                    {food.kcal_source === "atwater" && P.atwater}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm text-ink-2 mb-2">Кормлений в день</p>
+                  <p className="text-sm text-ink-2 mb-2">{P.meals}</p>
                   <Choice name="meals" value={meals} onChange={setMeals} options={[1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }))} />
                 </div>
               </div>
               <p className="mt-6 text-sm text-ink-2 bg-sand rounded-xl px-4 py-3 text-pretty">
-                Коэффициент {portion.factor.toLocaleString("ru-RU")}: {portion.factor_note}. Норму стоит согласовать с ветеринаром.
+                {P.factor(fmt(portion.factor, lang), P.notes[String(portion.factor)] ?? portion.factor_note)}
               </p>
               {form === "dry" && food.carb_pct_me > 38 && (
                 <p className="mt-2 text-sm text-risk-ink bg-risk-soft rounded-xl px-4 py-3 text-pretty">
-                  В этом корме {Math.round(food.carb_pct_me)}% энергии из углеводов, это выше среднего для сухих кормов (33%).
+                  {P.carbs(Math.round(food.carb_pct_me))}
                 </p>
               )}
               <Feeder food={food} portion={portion} />

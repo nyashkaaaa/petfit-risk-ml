@@ -1,119 +1,110 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { api, type Answers, type Factor, type Prediction } from "../api";
+import { api, type Answers, type Prediction } from "../api";
+import { useLang } from "../i18n";
+import Cat from "./Cat";
 import FactorBars from "./FactorBars";
+import Loading from "./Loading";
+import Plan from "./Plan";
 import PortionPlanner from "./PortionPlanner";
-import RiskGauge from "./RiskGauge";
-import { Card } from "./ui";
+import RiskGauge, { LEVEL_TEXT } from "./RiskGauge";
+import Schedule from "./Schedule";
+import { Card, EASE } from "./ui";
+import WhatIf, { chubOf } from "./WhatIf";
 
-/** Advice for factors that push toward risk. Habits only: age, sex and breed cannot be changed. */
-const ADVICE: Record<string, string> = {
-  "beg.food": "Кормите по расписанию, а не по просьбе. Когда кошка знает время еды, она просит реже.",
-  "give.in.beg": "Вместо еды в ответ на просьбу попробуйте игру или ласку: внимание кошке часто важнее корма.",
-  "rt.chubby": "Пухлость у кошек связана с диабетом и болезнями суставов. Проверьте фигуру по шкале BCS у ветеринара.",
-  "feeding.frq": "Уберите постоянно полную миску: отмеряйте дневную порцию и делите её на 2–4 кормления.",
-  "diet_type": "Сухой корм в 5 раз калорийнее влажного на грамм. Отмеряйте его весами, а не на глаз.",
-  "frq.snack": "Лакомства считаются в дневную норму. Держите их в пределах 10% калорий.",
-  "frq.humanfood": "Еда со стола добавляет калории и соль. Лучше отказаться от неё совсем.",
-  "frq.play": "10–15 минут активной игры 2 раза в день заметно увеличивают расход энергии.",
-  "indoor": "Домашним кошкам нужны полки, когтеточки и игрушки-кормушки, чтобы больше двигаться.",
-  "neuter.status": "После стерилизации кошке нужно примерно на 20–30% меньше калорий. Пересчитайте порцию ниже.",
+const MIN_LOADING_MS = 1800; // long enough to see the cat on the scales
+
+const BADGE = {
+  low: "bg-safe-soft text-safe-ink",
+  medium: "bg-mid-soft text-mid",
+  high: "bg-risk-soft text-risk-ink",
 };
 
-function adviceFor(factors: Factor[]) {
-  return factors.filter((f) => f.impact > 0.05 && ADVICE[f.feature]).slice(0, 4);
-}
-
 export default function Result({ answers }: { answers: Answers }) {
+  const { t } = useLang();
+  const R = t.result;
   const [pred, setPred] = useState<Prediction | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.predict(answers).then(setPred).catch((e: Error) => setError(e.message));
+    const wait = new Promise((r) => window.setTimeout(r, MIN_LOADING_MS));
+    Promise.all([api.predict(answers), wait])
+      .then(([p]) => setPred(p))
+      .catch((e: Error) => setError(e.message));
   }, [answers]);
 
   if (error) {
     return (
       <div className="mx-auto max-w-xl px-5 py-24 text-center">
-        <h2 className="text-2xl font-semibold">Сервер не отвечает</h2>
+        <Cat mood="sad" chub={0.3} size={160} className="mx-auto" label="PetFit cat" />
+        <h2 className="mt-6 text-2xl font-semibold">{R.error}</h2>
         <p className="mt-3 text-ink-2">
-          Запустите API командой <code className="px-1.5 py-0.5 rounded bg-sand text-ink">uvicorn app.api:app</code> и
-          обновите страницу.
+          {R.errorHint} <code className="px-1.5 py-0.5 rounded bg-sand text-ink">uvicorn app.api:app</code> {R.errorHint2}
         </p>
         <p className="mt-4 text-xs text-ink-3">{error}</p>
       </div>
     );
   }
 
-  if (!pred) {
-    return (
-      <div className="mx-auto max-w-xl px-5 py-32 flex justify-center" aria-live="polite">
-        <motion.span
-          className="size-3 rounded-full bg-ink"
-          animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }}
-          transition={{ duration: 1, repeat: Infinity }}
-        />
-        <span className="sr-only">Считаем риск…</span>
-      </div>
-    );
-  }
+  if (!pred) return <Loading />;
 
-  const tips = adviceFor(pred.factors);
   const ratio = pred.probability / pred.baseline;
+  const level = pred.level;
 
   return (
     <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 pb-10">
-      <h1 className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-balance max-w-3xl">
-        {pred.at_risk
-          ? "Привычки кошки повышают риск ожирения"
-          : "Риск ожирения ниже среднего"}
-      </h1>
-      <p className="mt-4 text-ink-2 text-lg max-w-2xl text-pretty">
-        {ratio >= 1.15
-          ? `Риск в ${ratio.toFixed(1).replace(".", ",")} раза выше, чем в среднем у кошек в опросе.`
-          : ratio <= 0.85
-            ? "Риск ниже, чем в среднем у кошек в опросе. Хорошие привычки стоит сохранить."
-            : "Риск примерно как в среднем у кошек в опросе."}
-      </p>
-
-      <div className="mt-10 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
-        <Card className="p-7 sm:p-8 flex flex-col justify-center">
-          <RiskGauge probability={pred.probability} baseline={pred.baseline} atRisk={pred.at_risk} />
-          <p className="mt-6 text-sm text-ink-2 text-center text-pretty">
-            Вероятность, что владелец оценил бы фигуру кошки на 4–5 баллов из 5 (лишний вес или ожирение).
+      <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
+        <div>
+          <motion.span
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className={`inline-flex items-center gap-2 px-3 h-8 rounded-full text-sm font-semibold ${BADGE[level]}`}
+          >
+            <span className="size-2 rounded-full bg-current" />
+            {R.level[level]}
+          </motion.span>
+          <h1 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-balance max-w-3xl">{R.title[level]}</h1>
+          <p className="mt-4 text-ink-2 text-lg max-w-2xl text-pretty">
+            {ratio >= 1.15 ? R.ratioUp(ratio.toLocaleString(t.locale, { maximumFractionDigits: 1 })) : ratio <= 0.85 ? R.ratioDown : R.ratioSame}{" "}
+            {R.levelNote[level]}
           </p>
+        </div>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
+          className="hidden md:block">
+          <Cat chub={chubOf(pred.probability)} mood={level === "low" ? "happy" : level === "medium" ? "idle" : "sad"} size={170} label="PetFit cat" />
+        </motion.div>
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
+        <Card className="p-7 sm:p-8 flex flex-col justify-center">
+          <RiskGauge probability={pred.probability} baseline={pred.baseline} level={level} />
+          <p className="mt-6 text-sm text-ink-2 text-center text-pretty">{R.gaugeNote}</p>
           <p className="mt-3 text-xs text-ink-3 text-center flex items-center justify-center gap-2">
             <span className="inline-block w-3 h-0.5 bg-ink rotate-[-50deg]" aria-hidden />
-            черта на шкале: в среднем по опросу, {Math.round(pred.baseline * 100)}%
+            {R.baselineMark(Math.round(pred.baseline * 100))}
           </p>
+          <div className="mt-4 flex justify-center gap-1.5 text-[11px] font-medium" aria-label={R.levelScale}>
+            {(["low", "medium", "high"] as const).map((l) => (
+              <span key={l} className={`px-2 py-0.5 rounded-full ${l === level ? BADGE[l] : "bg-sand text-ink-3"}`}>{R.level[l]}</span>
+            ))}
+          </div>
         </Card>
         <Card className="p-7 sm:p-8">
-          <h2 className="text-lg font-semibold">Что влияет на оценку</h2>
-          <p className="mt-1 text-sm text-ink-2 mb-6">Вклад каждого ответа в предсказание модели</p>
-          <FactorBars factors={pred.factors} />
+          <h2 className="text-lg font-semibold">{R.factorsTitle}</h2>
+          <p className="mt-1 text-sm text-ink-2 mb-6">{R.factorsNote}</p>
+          <FactorBars factors={pred.factors} answers={answers} />
         </Card>
       </div>
 
-      {tips.length > 0 && (
-        <section className="mt-16">
-          <h2 className="text-2xl font-semibold tracking-tight">Что можно изменить</h2>
-          <div className="mt-6 grid sm:grid-cols-2 gap-x-10 gap-y-6">
-            {tips.map((t) => (
-              <div key={t.feature} className="flex gap-4">
-                <span className="mt-2 size-2 shrink-0 rounded-full bg-risk" />
-                <div>
-                  <p className="font-medium">{t.label}</p>
-                  <p className="mt-1 text-ink-2 leading-relaxed text-pretty">{ADVICE[t.feature]}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
+      <WhatIf answers={answers} base={pred} />
+      <Plan factors={pred.factors} />
+      <Schedule level={level} answers={answers} />
       <PortionPlanner answers={answers} atRisk={pred.at_risk} />
 
-      <p className="mt-16 text-xs text-ink-3">Модель: {pred.model_version}. Порог риска {Math.round(pred.threshold * 100)}%.</p>
+      <p className={`mt-16 text-xs text-ink-3`}>
+        {R.model(pred.model_version, Math.round(pred.threshold * 100))} <span className={LEVEL_TEXT[level]}>·</span> {R.levelScale}
+      </p>
     </div>
   );
 }

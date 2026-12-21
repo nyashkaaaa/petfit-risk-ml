@@ -39,6 +39,7 @@ class Prediction(BaseModel):
     baseline: float
     factors: list[Factor]
     model_version: str
+    level: Literal["low", "medium", "high"] = "low"  # risk level for the advice on the result page
 
 
 class PortionRequest(BaseModel):

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
+import { useLang } from "../i18n";
 
 export const EASE = [0.25, 1, 0.5, 1] as const;
 
@@ -62,6 +63,7 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 /** Number that counts up to its value; jumps straight there when the user prefers reduced motion. */
 export function CountUp({ value, decimals = 0, duration = 1.1 }: { value: number; decimals?: number; duration?: number }) {
   const reduce = useReducedMotion();
+  const { t } = useLang();
   const [shown, setShown] = useState(reduce ? value : 0);
   useEffect(() => {
     if (reduce) {
@@ -72,7 +74,7 @@ export function CountUp({ value, decimals = 0, duration = 1.1 }: { value: number
     return () => controls.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, reduce]);
-  return <span className="tabular">{shown.toLocaleString("ru-RU", { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}</span>;
+  return <span className="tabular">{shown.toLocaleString(t.locale, { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}</span>;
 }
 
 export interface Option<T> {
@@ -140,12 +142,13 @@ export function Stepper({
   unit: string;
   label: string;
 }) {
+  const { t } = useLang();
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
   const btn =
     "size-11 grid place-items-center rounded-full border border-line bg-card hover:border-ink-3 active:scale-[0.94] transition-[transform,border-color] duration-150 disabled:opacity-30";
   return (
     <div className="flex items-center gap-3">
-      <button type="button" className={btn} onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`${label}: меньше`}>
+      <button type="button" className={btn} onClick={() => onChange(clamp(value - step))} disabled={value <= min} aria-label={`${label}: ${t.common.less}`}>
         <Icon name="minus" />
       </button>
       <label className="flex items-baseline gap-1.5">
@@ -165,9 +168,33 @@ export function Stepper({
         />
         <span className="text-ink-2">{unit}</span>
       </label>
-      <button type="button" className={btn} onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`${label}: больше`}>
+      <button type="button" className={btn} onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`${label}: ${t.common.more}`}>
         <Icon name="plus" />
       </button>
     </div>
+  );
+}
+
+/** On / off switch with a label (role="switch" for screen readers). */
+export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`w-full flex items-center gap-4 text-left rounded-2xl px-4 py-3 border transition-colors duration-150 ${
+        checked ? "border-safe bg-safe-soft" : "border-line bg-card hover:border-ink-3"
+      }`}
+    >
+      <span className={`relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200 ${checked ? "bg-safe" : "bg-line"}`}>
+        <motion.span
+          className="absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow"
+          animate={{ x: checked ? 20 : 0 }}
+          transition={{ type: "spring", bounce: 0.3, duration: 0.3 }}
+        />
+      </span>
+      <span className="flex-1 min-w-0">{children}</span>
+    </button>
   );
 }

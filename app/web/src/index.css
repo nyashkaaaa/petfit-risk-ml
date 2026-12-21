@@ -19,6 +19,8 @@
   --color-risk-ink: #8b1c2c;
   --color-risk-soft: #f2c6c2; /* blush */
   --color-blush: #f2c6c2;
+  --color-mid: #9a5b16; /* amber for the medium risk level, 5.2:1 on paper */
+  --color-mid-soft: #f6e3c8;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
