@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Answers, type Food, type Portion } from "../api";
+import { api, productName, type Answers, type Food, type Portion } from "../api";
 import Feeder from "./Feeder";
 import { Card, Choice, CountUp } from "./ui";
 import { fmt, useLang } from "../i18n";
@@ -22,7 +22,7 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return foods.filter((f) => f.form === form && (!q || `${f.brand} ${f.product}`.toLowerCase().includes(q)));
+    return foods.filter((f) => f.form === form && (!q || `${f.brand} ${f.product} ${f.product_en}`.toLowerCase().includes(q)));
   }, [foods, form, query]);
 
   const food = foods.find((f) => f.food_id === foodId) ?? null;
@@ -79,7 +79,7 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
                   >
                     <span className="min-w-0">
                       <span className="block text-sm font-medium">{f.brand}</span>
-                      <span className={`block text-xs truncate ${active ? "text-paper/70" : "text-ink-3"}`}>{f.product}</span>
+                      <span className={`block text-xs truncate ${active ? "text-paper/70" : "text-ink-3"}`}>{productName(f, lang)}</span>
                     </span>
                     <span className={`text-sm tabular shrink-0 ${active ? "text-paper/80" : "text-ink-2"}`}>
                       {Math.round(f.kcal_per_100g)} {t.common.kcal}
@@ -109,7 +109,7 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <div>
                   <p className="text-sm text-ink-2">
-                    {food.brand} · {food.product}
+                    {food.brand} · {productName(food, lang)}
                   </p>
                   <p className="mt-2 text-6xl font-semibold tracking-tight">
                     <CountUp value={portion.grams_per_day} />

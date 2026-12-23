@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .schemas import Meal, Portion, PortionRequest
 
-FOOD_CSV = Path(__file__).resolve().parent.parent / "data" / "kz_cat_food.csv"
+FOOD_CSV = Path(__file__).resolve().parent.parent / "data" / "processed" / "kz_food_clean.csv"  # made by notebook 02
 
 
 def _num(v: str) -> float | None:
@@ -24,6 +24,7 @@ def load_foods() -> list[dict]:
             "food_id": r["food_id"],
             "brand": r["brand"],
             "product": r["product"],
+            "product_en": r.get("product_en") or r["product"],
             "form": r["form"],
             "kcal_per_100g": round(float(r["kcal_per_100g"]), 1),  # label value if printed, else Atwater
             "kcal_source": r["kcal_source"],
