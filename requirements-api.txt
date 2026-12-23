@@ -1,0 +1,10 @@
+# Only what the API needs to serve the model (used by the Docker image).
+# scikit-learn is pinned to the version the model was saved with (models/best_rf_xgb.joblib).
+scikit-learn==1.9.0
+numpy
+pandas
+shap
+joblib
+fastapi
+uvicorn
+pydantic

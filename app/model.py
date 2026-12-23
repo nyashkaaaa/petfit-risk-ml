@@ -124,7 +124,7 @@ def risk_level(p: float) -> str:
 class TrainedModel:
     """Saved sklearn pipeline (preprocessing + classifier) with a SHAP explanation per prediction."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path | None = None, bundle: dict | None = None):
         import csv
 
         import joblib
@@ -132,7 +132,7 @@ class TrainedModel:
         import pandas as pd
 
         self.np, self.pd = np, pd
-        self.bundle = joblib.load(path)
+        self.bundle = bundle if bundle is not None else joblib.load(path)
         self.pipe = self.bundle["pipeline"]
         self.features: list[str] = self.bundle["features"]
         self.threshold = float(self.bundle.get("threshold", 0.5))
@@ -223,12 +223,47 @@ class TrainedModel:
                           level=risk_level(p))
 
 
+def load_from_registry(uri: str) -> dict:
+    """Load the model from the MLflow model registry, e.g. PETFIT_MODEL_URI=models:/petfit-risk@champion.
+
+    Features and threshold are stored as tags of the model version by scripts/register_model.py.
+    """
+    import json
+    import os
+
+    import mlflow
+    from mlflow import MlflowClient
+
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{ROOT / 'mlruns.db'}"))
+    name, alias = uri.removeprefix("models:/").split("@")
+    mv = MlflowClient().get_model_version_by_alias(name, alias)
+    return {
+        "pipeline": mlflow.sklearn.load_model(uri),
+        "features": json.loads(mv.tags["features"]),
+        "threshold": float(mv.tags["threshold"]),
+        "model": f'{mv.tags.get("model", name)}',
+        "feature_set": f'{mv.tags.get("feature_set", "?")}, registry v{mv.version}',
+    }
+
+
 _model = None
 
 
 def get_model():
+    """The model the API serves.
+
+    1. If PETFIT_MODEL_URI is set, the model comes from the MLflow registry (see scripts/register_model.py).
+    2. Otherwise the saved file models/best_rf_xgb.joblib is used (this is what the Docker image does).
+    3. Without any model file, a placeholder score is used.
+    """
     global _model
     if _model is None:
-        path = next((p for p in MODEL_PATHS if p.exists()), None)
-        _model = TrainedModel(path) if path else PlaceholderModel()
+        import os
+
+        uri = os.environ.get("PETFIT_MODEL_URI")
+        if uri:
+            _model = TrainedModel(bundle=load_from_registry(uri))
+        else:
+            path = next((p for p in MODEL_PATHS if p.exists()), None)
+            _model = TrainedModel(path) if path else PlaceholderModel()
     return _model
