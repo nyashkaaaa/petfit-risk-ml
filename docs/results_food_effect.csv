@@ -1,0 +1,6 @@
+,odds_ratio,ci_low,ci_high,p_value
+Intercept,0.148,0.104,0.212,0.0
+"C(diet_type, Treatment('wet'))[T.dry]",1.904,1.395,2.599,0.0
+"C(diet_type, Treatment('wet'))[T.mixed]",1.379,0.943,2.015,0.097
+age,1.035,1.007,1.064,0.013
+male,1.315,1.015,1.705,0.038

@@ -15,4 +15,4 @@ uvicorn
 pydantic
 requests
 streamlit
-jupyter
+jupyterstatsmodels

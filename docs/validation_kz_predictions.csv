@@ -1,0 +1,78 @@
+age_years,sex,neutered,breed,source,outdoor,diet_type,feeding,treats,human_food,begs,gives_in,play,chubby_ok,weight_kg,owner_bcs,owner_overweight,brand,dry_g_per_day,wet_packs_per_day,hunts,hours_together,vet_last_year,imputed,check,probability,level,pred_at_risk
+1.0,female,True,purebred,shelter,indoor,wet,2,sometimes,sometimes,sometimes,True,weekly,5,5.7,2,0,Whiskas,0.0,1.5,Иногда,Меньше 1 часа,Не помню,,,0.3903,medium,True
+1.0,female,True,mixed,shelter,yard,mixed,3+,rarely,rarely,sometimes,True,rarely,2,3.5,3,0,Whiskas,0.0,1.0,Иногда,3–6 часов,Да,,,0.4495,medium,True
+0.5,male,True,purebred,shelter,indoor,dry,2,often,often,sometimes,True,rarely,4,7.0,3,0,Royal Canin,60.0,1.0,Не знаю,3–6 часов,Нет,sex,,0.4219,medium,True
+20.0,male,True,purebred,shelter,street,other,free,often,often,never,False,weekly,4,15.0,3,0,,0.0,0.0,Часто,3–6 часов,Не помню,,weight>=10kg;,0.4436,medium,True
+0.5,male,False,mixed,shelter,yard,dry,free,often,often,sometimes,True,daily,4,1.6,3,0,Purina One,100.0,0.0,Часто,3–6 часов,Нет,,,0.4986,medium,True
+2.0,female,False,mixed,shelter,street,other,3+,rarely,rarely,never,False,weekly,3,5.0,3,0,,0.0,0.0,Часто,1–3 часа,Нет,,,0.3189,low,False
+1.0,female,True,mixed,shelter,yard,mixed,free,sometimes,sometimes,sometimes,True,weekly,4,3.5,3,0,,50.0,2.0,Иногда,3–6 часов,Да,,,0.4822,medium,True
+5.0,male,False,mixed,shelter,street,dry,free,often,often,sometimes,True,rarely,3,3.0,3,0,,350.0,1.5,Иногда,Больше 6 часов,Нет,,dry>=200g;,0.6838,high,True
+5.0,male,False,mixed,shelter,street,mixed,free,sometimes,sometimes,sometimes,True,rarely,2,3.0,3,0,Purina One,70.0,1.0,Не знаю,3–6 часов,Нет,,,0.6055,high,True
+3.0,male,False,purebred,shelter,yard,dry,2,rarely,rarely,sometimes,True,weekly,1,4.0,2,0,Royal Canin,50.0,1.0,Нет,Больше 6 часов,Да,,,0.4339,medium,True
+0.4,male,False,mixed,shelter,indoor,mixed,free,never,never,sometimes,True,daily,3,0.5,3,0,Whiskas,100.0,1.0,Нет,Меньше 1 часа,Нет,,,0.4959,medium,True
+1.0,female,False,mixed,shelter,street,wet,3+,rarely,rarely,sometimes,True,daily,3,4.2,3,0,Royal Canin,0.0,1.0,Иногда,Больше 6 часов,Да,,,0.463,medium,True
+10.0,male,False,mixed,shelter,yard,wet,2,never,never,sometimes,False,rarely,5,15.0,1,0,,1.0,10.0,Иногда,1–3 часа,Не помню,sex,weight>=10kg;,0.6951,high,True
+2.0,male,True,mixed,shelter,yard,dry,free,often,often,never,False,daily,2,6.0,3,0,,0.0,0.0,Не знаю,3–6 часов,Да,,,0.3367,low,False
+0.6,female,False,purebred,shelter,street,wet,free,never,never,never,False,weekly,2,4.5,3,0,Whiskas,20.0,2.0,Иногда,3–6 часов,Да,,,0.1751,low,False
+0.8,male,True,mixed,shelter,indoor,dry,1,often,often,sometimes,True,rarely,3,3.7,3,0,Whiskas,0.0,0.0,Иногда,Меньше 1 часа,Да,,,0.4808,medium,True
+1.5,male,True,mixed,shelter,street,other,free,often,often,sometimes,True,rarely,5,4.0,3,0,,0.0,0.0,Иногда,Меньше 1 часа,Нет,,,0.488,medium,True
+1.0,female,True,purebred,shelter,yard,wet,3+,rarely,rarely,sometimes,False,rarely,2,3.5,3,0,,2.0,1.7,Иногда,1–3 часа,Да,,,0.3314,low,False
+7.0,male,False,mixed,shelter,street,other,3+,sometimes,sometimes,sometimes,True,daily,4,4.0,4,1,,0.0,0.0,Часто,Больше 6 часов,Да,,,0.6763,high,True
+2.0,female,True,mixed,shelter,street,mixed,free,sometimes,sometimes,sometimes,True,daily,4,3.88,3,0,Whiskas,300.0,2.0,Часто,3–6 часов,Да,,dry>=200g;,0.5638,high,True
+1.0,male,True,purebred,shelter,indoor,dry,free,never,never,never,False,rarely,3,10.5,3,0,,400.0,1.0,Нет,Больше 6 часов,Да,,weight>=10kg;dry>=200g;,0.2902,low,False
+1.0,female,False,purebred,shelter,street,other,free,often,often,sometimes,True,daily,3,1.0,4,1,homemade,0.0,0.0,Часто,1–3 часа,Нет,,,0.3429,low,False
+0.7,male,True,purebred,shelter,street,mixed,3+,sometimes,sometimes,never,False,daily,3,4.2,3,0,Whiskas,0.5,0.5,Иногда,Больше 6 часов,Не помню,,,0.2011,low,False
+7.0,male,True,purebred,shelter,indoor,mixed,free,often,often,sometimes,True,rarely,4,7.0,4,1,Whiskas,100.0,1.5,Нет,Меньше 1 часа,Да,,,0.5313,medium,True
+1.5,male,True,mixed,shelter,street,other,3+,sometimes,sometimes,never,False,rarely,4,4.0,4,1,,500.0,0.0,Иногда,Меньше 1 часа,Не помню,,dry>=200g;,0.3155,low,False
+1.0,female,True,purebred,shelter,yard,mixed,3+,rarely,rarely,sometimes,True,daily,1,3.2,3,0,Whiskas,20.0,2.0,Нет,1–3 часа,Да,,,0.3285,low,False
+0.5,female,False,purebred,shelter,street,mixed,3+,rarely,rarely,sometimes,False,weekly,3,0.3,3,0,Whiskas,0.0,1.5,Иногда,Меньше 1 часа,Не помню,,,0.3628,low,False
+2.0,male,False,purebred,shelter,street,wet,3+,never,never,sometimes,False,rarely,1,5.0,1,0,Felix,0.0,7.0,Часто,Меньше 1 часа,Нет,,,0.3529,low,False
+2.0,female,True,mixed,shelter,yard,wet,3+,sometimes,sometimes,never,False,daily,4,3.5,3,0,Whiskas,0.0,1.5,Часто,Больше 6 часов,Не помню,,,0.3925,medium,True
+1.5,male,True,mixed,shelter,indoor,mixed,2,never,never,sometimes,True,rarely,2,6.0,3,0,Monge,80.0,1.0,Нет,Больше 6 часов,Да,,,0.4908,medium,True
+1.0,female,False,purebred,shelter,indoor,mixed,2,sometimes,sometimes,sometimes,True,daily,2,3.5,3,0,Royal Canin,40.0,1.0,Нет,Больше 6 часов,Да,,,0.3441,low,False
+30.0,male,False,mixed,shelter,street,other,free,never,never,never,False,rarely,5,1.0,3,0,,0.0,0.0,Часто,Меньше 1 часа,Нет,,age>22;,0.5488,medium,True
+1.0,female,False,mixed,shelter,indoor,other,free,sometimes,sometimes,never,False,rarely,5,4.0,2,0,,0.0,2.0,Иногда,Меньше 1 часа,Нет,,,0.3481,low,False
+13.0,male,True,purebred,shelter,indoor,mixed,2,never,never,sometimes,False,daily,5,5.0,4,1,Holistic (no brand),300.0,2.0,Нет,Больше 6 часов,Нет,,dry>=200g;,0.5734,high,True
+1.0,female,True,mixed,shelter,yard,mixed,2,often,often,sometimes,True,daily,4,4.0,3,0,Royal Canin,40.0,1.0,Иногда,3–6 часов,Не помню,,,0.4834,medium,True
+1.5,male,False,mixed,shelter,street,mixed,free,sometimes,sometimes,sometimes,True,daily,5,4.5,3,0,Kitekat,45.7,2.0,Иногда,3–6 часов,Не помню,,,0.4859,medium,True
+0.5,female,True,purebred,shelter,yard,mixed,3+,sometimes,sometimes,sometimes,True,weekly,3,4.3,3,0,Whiskas,1.0,1.5,Иногда,1–3 часа,Не помню,,,0.3428,low,False
+6.0,male,True,purebred,shelter,yard,wet,free,never,never,sometimes,True,weekly,4,5.3,4,1,Kitekat,0.0,1.5,Не знаю,3–6 часов,Не помню,,,0.5344,medium,True
+4.0,male,False,mixed,shelter,street,mixed,3+,rarely,rarely,sometimes,True,weekly,5,4.5,3,0,Whiskas,0.0,1.5,Нет,3–6 часов,Не помню,,,0.695,high,True
+1.0,female,True,purebred,shelter,yard,wet,2,rarely,rarely,sometimes,False,rarely,3,4.3,2,0,Whiskas,1.0,1.0,Часто,1–3 часа,Не помню,,,0.3613,low,False
+2.0,male,True,mixed,shelter,yard,mixed,2,often,often,sometimes,True,rarely,3,4.0,3,0,Whiskas,3.0,2.0,Не знаю,Меньше 1 часа,Не помню,,,0.5671,high,True
+1.5,female,False,purebred,shelter,indoor,wet,2,often,often,sometimes,True,weekly,3,4.0,3,0,Whiskas,0.0,1.5,Иногда,3–6 часов,Да,,,0.352,low,False
+3.0,female,True,mixed,shelter,street,other,2,rarely,rarely,sometimes,False,rarely,1,6.0,2,0,,6.0,6.0,Не знаю,Меньше 1 часа,Не помню,,,0.5805,high,True
+1.0,female,True,purebred,shelter,yard,dry,3+,often,often,sometimes,True,daily,3,4.3,3,0,Royal Canin,34.0,0.0,Нет,Больше 6 часов,Да,,,0.3577,low,False
+25.0,male,True,purebred,shelter,street,mixed,3+,sometimes,sometimes,sometimes,True,daily,3,15.0,3,0,,256.0,4.0,Часто,Больше 6 часов,Да,,age>22;weight>=10kg;dry>=200g;,0.4688,medium,True
+2.0,female,True,purebred,shelter,yard,mixed,3+,sometimes,sometimes,never,False,daily,3,4.5,3,0,Royal Canin,0.0,1.5,Иногда,3–6 часов,Да,,,0.2607,low,False
+1.0,female,True,mixed,shelter,street,other,1,rarely,rarely,never,False,rarely,3,3.0,2,0,homemade,0.0,0.0,Иногда,Меньше 1 часа,Не помню,,,0.2197,low,False
+1.5,female,True,purebred,shelter,yard,other,2,never,never,sometimes,True,daily,3,2.5,2,0,homemade,0.0,0.0,Иногда,Больше 6 часов,Не помню,,,0.3761,low,False
+2.0,male,True,mixed,shelter,street,mixed,3+,sometimes,sometimes,sometimes,True,daily,3,4.0,3,0,Whiskas,500.0,1.0,Иногда,Больше 6 часов,Да,,dry>=200g;,0.5536,high,True
+1.0,male,False,purebred,shelter,indoor,wet,3+,never,never,sometimes,True,rarely,5,3.7,2,0,Royal Canin,0.0,1.5,Иногда,Меньше 1 часа,Не помню,,,0.4197,medium,True
+1.0,male,False,mixed,shelter,street,wet,3+,rarely,rarely,sometimes,True,weekly,5,4.6,3,0,Whiskas,0.0,3.0,Иногда,1–3 часа,Нет,,,0.498,medium,True
+1.0,male,True,mixed,shelter,street,other,free,often,often,sometimes,True,rarely,4,5.0,3,0,Whiskas,0.0,1.0,Иногда,Меньше 1 часа,Не помню,,,0.488,medium,True
+1.0,female,True,mixed,shelter,street,wet,free,never,never,sometimes,True,daily,3,6.0,3,0,Whiskas,300.0,2.0,Иногда,3–6 часов,Да,,dry>=200g;,0.4632,medium,True
+2.0,female,False,mixed,shelter,indoor,mixed,2,sometimes,sometimes,sometimes,True,daily,2,3.5,3,0,Whiskas,50.0,0.5,Иногда,3–6 часов,Нет,,,0.5638,high,True
+2.0,male,True,mixed,shelter,yard,mixed,2,rarely,rarely,sometimes,True,weekly,3,3.8,3,0,,9.0,8.0,Иногда,3–6 часов,Не помню,,,0.591,high,True
+5.0,female,True,mixed,shelter,street,other,3+,rarely,rarely,sometimes,True,rarely,5,5.0,2,0,,0.0,0.0,Часто,1–3 часа,Нет,,,0.6972,high,True
+1.0,female,False,mixed,shelter,yard,mixed,2,sometimes,sometimes,sometimes,True,weekly,4,4.0,3,0,,10.0,1.5,Нет,1–3 часа,Не помню,,,0.4825,medium,True
+1.0,male,True,mixed,shelter,yard,other,3+,sometimes,sometimes,sometimes,True,daily,3,5.0,3,0,Whiskas,3.0,1.5,Часто,3–6 часов,Да,,,0.4569,medium,True
+3.0,male,True,mixed,shelter,indoor,dry,2,rarely,rarely,sometimes,False,weekly,1,4.5,3,0,ProBalance,55.0,0.0,Нет,3–6 часов,Да,,,0.6076,high,True
+3.0,male,True,mixed,shelter,yard,mixed,3+,sometimes,sometimes,never,False,daily,1,4.4,3,0,Monge,50.0,1.5,Нет,Больше 6 часов,Да,,,0.3617,low,False
+26.0,male,False,mixed,shelter,street,wet,free,sometimes,sometimes,sometimes,True,weekly,3,4.0,3,0,Kitekat,2.0,2.0,Часто,Больше 6 часов,Не помню,,age>22;,0.6136,high,True
+3.0,male,False,purebred,shelter,street,other,2,often,often,sometimes,True,daily,4,5.0,3,0,homemade,0.0,0.0,Часто,Больше 6 часов,Да,,,0.5114,medium,True
+2.0,female,True,purebred,shelter,yard,mixed,3+,sometimes,sometimes,never,False,daily,3,6.7,3,0,Whiskas,100.0,2.0,Часто,1–3 часа,Да,,,0.2607,low,False
+6.0,female,True,mixed,shelter,yard,dry,free,sometimes,sometimes,never,False,weekly,2,3.5,3,0,Monge,100.0,0.0,Часто,Больше 6 часов,Да,,,0.4357,medium,True
+0.5,male,False,mixed,shelter,indoor,wet,3+,never,never,sometimes,True,daily,3,3.5,3,0,Whiskas,0.0,1.5,Нет,Больше 6 часов,Да,,,0.4852,medium,True
+2.0,male,False,mixed,shelter,yard,other,3+,often,often,sometimes,True,rarely,4,12.0,3,0,,0.0,2.0,Иногда,1–3 часа,Нет,,weight>=10kg;,0.5663,high,True
+5.0,male,False,mixed,shelter,street,other,free,sometimes,sometimes,sometimes,True,daily,3,4.2,3,0,,0.0,0.0,Иногда,Больше 6 часов,Да,,,0.6545,high,True
+1.0,male,False,purebred,shelter,street,mixed,free,often,often,sometimes,True,weekly,3,3.2,3,0,Kitekat,200.0,1.0,Не знаю,Больше 6 часов,Не помню,,dry>=200g;,0.3496,low,False
+2.0,female,True,mixed,shelter,yard,dry,3+,sometimes,sometimes,never,False,daily,3,4.0,2,0,Whiskas,100.0,0.0,Нет,1–3 часа,Да,,,0.4213,medium,True
+1.0,female,False,mixed,shelter,yard,mixed,3+,sometimes,sometimes,sometimes,True,rarely,5,4.9,3,0,Whiskas,5.0,10.0,Не знаю,1–3 часа,Да,,,0.4789,medium,True
+1.0,female,True,mixed,shelter,indoor,wet,2,sometimes,sometimes,sometimes,True,weekly,4,4.0,3,0,Felix,0.0,2.0,Не знаю,3–6 часов,Да,,,0.4933,medium,True
+1.0,female,True,purebred,shelter,yard,other,free,often,often,sometimes,True,weekly,5,5.8,4,1,Gourmet,0.0,2.0,Нет,1–3 часа,Да,,,0.3902,medium,True
+3.0,male,True,purebred,shelter,yard,wet,3+,sometimes,sometimes,sometimes,True,rarely,4,10.5,4,1,Whiskas,0.0,1.5,Иногда,1–3 часа,Нет,,weight>=10kg;,0.4934,medium,True
+1.0,female,True,purebred,shelter,yard,mixed,2,often,often,sometimes,True,daily,3,5.0,3,0,Royal Canin,1.0,1.5,Часто,3–6 часов,Да,,,0.3467,low,False
+0.7,male,False,purebred,shelter,yard,other,2,sometimes,sometimes,never,False,rarely,3,3.8,3,0,Whiskas,0.0,1.5,Нет,Меньше 1 часа,Не помню,,,0.1985,low,False
+5.0,female,True,purebred,shelter,indoor,mixed,3+,often,often,sometimes,True,rarely,4,7.0,3,0,Pro Plan,20.0,1.0,Нет,1–3 часа,Да,,,0.5251,medium,True
+17.0,male,True,mixed,shelter,yard,other,3+,sometimes,sometimes,sometimes,True,rarely,4,5.0,5,1,,500.0,1.6,Не знаю,Меньше 1 часа,Не помню,,dry>=200g;,0.6651,high,True
