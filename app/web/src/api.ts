@@ -41,6 +41,7 @@ export interface Food {
   food_id: string;
   brand: string;
   product: string;
+  product_en: string;
   form: "dry" | "wet";
   kcal_per_100g: number;
   kcal_source: "label" | "atwater";
@@ -95,3 +96,6 @@ export const api = {
   }) => call<Portion>("/portion", body),
   feeder: (food_id: string, meals: Meal[]) => call<FeederState>("/feeder", { food_id, meals }),
 };
+
+/** Product name in the site language (the food database has Russian and English names). */
+export const productName = (f: Food, lang: string) => (lang === "en" ? f.product_en || f.product : f.product);

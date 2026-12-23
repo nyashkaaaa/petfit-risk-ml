@@ -1,4 +1,4 @@
-import type { Food, Portion } from "../api";
+import { productName, type Food, type Portion } from "../api";
 import { useLang } from "../i18n";
 
 /**
@@ -8,7 +8,7 @@ import { useLang } from "../i18n";
 export default function FoodSwap({ food, foods, portion, onPick }: {
   food: Food; foods: Food[]; portion: Portion; onPick: (id: string) => void;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const P = t.portion;
   const alts = foods
     .filter((f) => f.form === food.form && f.carb_pct_me < food.carb_pct_me - 5)
@@ -28,7 +28,7 @@ export default function FoodSwap({ food, foods, portion, onPick }: {
           return (
             <li key={f.food_id} className="flex items-center gap-3 text-sm">
               <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{f.brand} · {f.product}</p>
+                <p className="font-medium truncate">{f.brand} · {productName(f, lang)}</p>
                 <p className="text-xs text-ink-3">
                   {P.swapCarbs(Math.round(food.carb_pct_me), Math.round(f.carb_pct_me))} · {grams} {t.common.g}
                   {diff !== 0 && ` (${diff > 0 ? "+" : "−"}${Math.abs(diff)} ${t.common.g})`}

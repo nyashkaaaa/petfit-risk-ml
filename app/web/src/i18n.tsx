@@ -35,7 +35,7 @@ const ru = {
     dataTitle: "На чём построен PetFit",
     data: [
       { title: "Опрос владельцев", text: "1 390 кошек из Австралии, 116 вопросов о кормлении, поведении и уходе. У каждой четвёртой (336 кошек) владелец отметил лишний вес." },
-      { title: "Модель", text: "Random Forest, лучшая из 5 моделей (LogReg, Random Forest, XGBoost, SVM, MLP). Находит 82% кошек с лишним весом на тестовой выборке." },
+      { title: "Модель", text: "Random Forest: делит первое место из 6 моделей с CatBoost и стабильнее его. Находит 82% кошек с лишним весом на тестовой выборке." },
       { title: "Корма Казахстана", text: "36 кормов 10 брендов из магазинов czv.kz и satu.kz: калорийность и доля белков, жиров и углеводов для расчёта порции." },
     ],
     howTitle: "Как это работает",
@@ -325,7 +325,7 @@ const en: Dict = {
     dataTitle: "What PetFit is built on",
     data: [
       { title: "Owner survey", text: "1,390 cats from Australia, 116 questions about feeding, behaviour and care. Every fourth owner (336 cats) reported extra weight." },
-      { title: "Model", text: "Random Forest, the best of 5 models (LogReg, Random Forest, XGBoost, SVM, MLP). It finds 82% of overweight cats in the test set." },
+      { title: "Model", text: "Random Forest: tied first of 6 models with CatBoost, and more stable. It finds 82% of overweight cats in the test set." },
       { title: "Kazakhstan foods", text: "36 foods of 10 brands from czv.kz and satu.kz: calories and protein, fat and carb shares for the portion." },
     ],
     howTitle: "How it works",

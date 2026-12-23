@@ -112,6 +112,9 @@ uvicorn app.api:app --reload
 ```
 Open http://localhost:8000 in your browser. API docs: http://localhost:8000/docs.
 
+Experiment tracking: notebooks 04-07 log every model run to `mlruns.db` (MLflow, kept out of git).
+Open it from the repo root with `mlflow ui --backend-store-uri sqlite:///mlruns.db` (http://localhost:5000).
+
 A Streamlit version of the same site uses the same API (for comparison):
 `streamlit run app/streamlit_app.py`, then open http://localhost:8501.
 
@@ -121,7 +124,13 @@ To work on the website with hot reload, keep the API running and start `npm run 
 The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page footer shows which model answered.
 
 ## Screenshots
+| Start page | Questionnaire with the cat | Result |
+|---|---|---|
+| ![Start](docs/screenshots/1_intro.png) | ![Survey](docs/screenshots/2_survey_cat.png) | ![Result](docs/screenshots/3_result.png) |
 
+| What-if mode | Portion, lower-carb foods and the feeder |
+|---|---|
+| ![What-if](docs/screenshots/4_what_if.png) | ![Portion](docs/screenshots/5_portion_food_swap.png) |
 
 ## Limitations
 - The training data comes from Australia; Kazakhstan data is used only for validation (77 owners, 9 overweight cats)
