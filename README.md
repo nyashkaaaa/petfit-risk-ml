@@ -13,26 +13,42 @@ and turns the prediction into practical feeding decisions.
 ## Data
 | Source | Description |
 |---|---|
-| `data/data_github.csv` | Survey of 1,390 cats, 116 questions (Australia) |
-| `data/kz_cat_food.csv` | 36 cat foods sold in Kazakhstan, 10 brands: kcal, protein, fat, carbs per 100 g |
-| `data/validation_kz.csv` | External validation survey of cat owners in Kazakhstan |
+| `data/raw/data_github.csv` | Survey of 1,390 cats, 116 questions (Australia): training data |
+| `data/raw/kz_cat_food_products.csv` | 36 cat foods sold in Kazakhstan, 10 brands: kcal, protein, fat, carbs per 100 g |
+| `data/raw/kz_owner_survey_raw.xlsx` | Our own questionnaire: 77 cat owners in Kazakhstan (external validation) |
+
+Processed versions are in `data/processed/` (made by notebooks 01-03 and `scripts/prepare_kz_survey.py`).
 
 ## Method
 1. Cleaning, encoding and scaling; BCS columns are hidden from the model
 2. Target: owner BCS 4–5 = "at risk"; stratified 80/20 train/test split
 3. Two feature sets: **A**, survey only; **B**, survey + food features (kcal/100 g, carb share, dry share)
-4. Models: Logistic Regression, Random Forest, XGBoost, SVM
-   (5-fold CV, GridSearch, class weights / SMOTE)
+4. Models: Logistic Regression, Random Forest, XGBoost, SVM, MLP, CatBoost
+   (shared 5-fold CV, GridSearch by PR-AUC, class weights / SMOTE inside the folds)
 5. Main metric: recall on at-risk cats, plus ROC-AUC, PR-AUC, F1
 6. SHAP explains which habits push a cat toward "at risk"
 7. External validation on the Kazakhstan survey
 
 ## Results
-| Model | Set | Recall | ROC-AUC | PR-AUC | F1 |
-|---|---|---|---|---|---|
-| [best model] | [A/B] | [ ] | [ ] | [ ] | [ ] |
+Models are ranked by CV PR-AUC; test metrics are computed once at the end.
 
-Full comparison: `notebooks/02_models.ipynb`
+| Model | Set | CV PR-AUC | Test recall | Test ROC-AUC | Test PR-AUC | Test F1 |
+|---|---|---|---|---|---|---|
+| CatBoost | B | 0.497 ± 0.063 | 0.88 | 0.70 | 0.41 | 0.47 |
+| **Random Forest** (website) | B | 0.496 ± 0.038 | 0.82 | 0.69 | 0.40 | 0.44 |
+| XGBoost | B | 0.479 ± 0.054 | 0.82 | 0.69 | 0.42 | 0.43 |
+| Logistic Regression | B | 0.444 ± 0.053 | 0.77 | 0.65 | 0.37 | 0.44 |
+| SVM | B | 0.432 ± 0.058 | 0.77 | 0.66 | 0.38 | 0.43 |
+| MLP | A | 0.415 ± 0.045 | 0.79 | 0.62 | 0.33 | 0.40 |
+
+Random baseline PR-AUC = 0.24. CatBoost and Random Forest are tied by CV; the website uses Random Forest
+because its CV score varies less across folds. Full table: `docs/results_all_models.csv`.
+
+**Does food matter?** (notebook 09) At-risk share: dry food 28.6%, mixed 22.7%, wet 17.9% (chi-square p < 0.001).
+Dry vs wet food: odds ratio 1.90 (95% CI 1.40-2.60), adjusted for age and sex.
+
+**External validation** (notebook 08, 77 owners in Kazakhstan, 9 overweight cats): the share of overweight cats
+grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, ROC-AUC 0.62. A pilot check only.
 
 ## Website features
 - **Trained model in the API.** `app/model.py` loads `models/best_rf_xgb.joblib` (Random Forest, set B),
@@ -57,20 +73,36 @@ daily portion from the food's kcal → result page → simulated smart feeder
 
 ## Project structure
 ```
-data/        datasets
-notebooks/   cleaning, modelling, SHAP and validation
-models/      saved best model
-app/         API, website, feeder simulation
-docs/        architecture diagram and figures
+data/raw/        original datasets (never edited by hand)
+data/processed/  cleaned data, train/test split, converted KZ survey
+notebooks/       analysis, run in order (see below)
+scripts/         prepare_kz_survey.py: converts the Google Forms export
+models/          saved models (.joblib)
+docs/            result tables (results_*.csv)
+figures/         all plots, numbered in notebook order
+app/             API (FastAPI), website (React), Streamlit version, feeder simulation
 ```
+
+| Notebook | What it does |
+|---|---|
+| 01_eda_survey | Survey cleaning, target, leakage check |
+| 02_food_db | Kazakhstan food database, kcal and nutrient shares |
+| 03_split | Train/test split and shared CV folds |
+| 04_rf_xgboost | Random Forest and XGBoost, SHAP |
+| 05_logreg | Logistic Regression |
+| 06_svm_mlp | SVM and MLP, class weights vs SMOTE |
+| 07_catboost | CatBoost, comparison of all models |
+| 08_validation_kz | External validation on our Kazakhstan survey |
+| 09_food_effect | Chi-square and logistic regression: does dry food raise the risk? |
 
 ## How to run
 ```bash
-git clone [repo link]
-cd petfit
+git clone https://github.com/nyashkaaaa/petfit-risk-ml
+cd petfit-risk-ml
 pip install -r requirements.txt
 
-# 1. Reproduce the analysis: run notebooks 01 → 02 → 03 in order
+# 1. Reproduce the analysis: run notebooks 01 to 09 in order (from the notebooks/ folder)
+#    The Kazakhstan survey is converted with: python scripts/prepare_kz_survey.py
 
 # 2. Build the website once (needs Node.js 20+)
 cd app/web && npm install && npm run build && cd ../..
@@ -86,14 +118,15 @@ A Streamlit version of the same site uses the same API (for comparison):
 To work on the website with hot reload, keep the API running and start `npm run dev` in `app/web`
 (http://localhost:5173, requests to `/api` are proxied to port 8000).
 
-Until `models/petfit_model.joblib` exists, the API uses a placeholder risk score (`app/model.py`)
-whose numbers are not fitted; the page shows which model answered.
+The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page footer shows which model answered.
 
 ## Screenshots
 
 
 ## Limitations
-- The training data comes from Australia; Kazakhstan data is used only for validation
+- The training data comes from Australia; Kazakhstan data is used only for validation (77 owners, 9 overweight cats)
+- The survey codebook is not public: answer codes were inferred from the data (see `app/model.py`)
+- Our questionnaire differs from the training survey in a few questions (see `scripts/prepare_kz_survey.py`)
 - BCS is rated by owners, not by vets
 - Portion sizes are approximate and should be agreed with a vet
 - The feeder is a simulation, not a physical device
