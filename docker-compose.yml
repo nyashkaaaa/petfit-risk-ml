@@ -1,0 +1,9 @@
+# Start the PetFit website and API:  docker compose up --build
+# then open http://localhost:8000      (stop with Ctrl+C, remove with: docker compose down)
+services:
+  petfit:
+    build: .
+    image: petfit:latest
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

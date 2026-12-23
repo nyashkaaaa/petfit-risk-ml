@@ -112,8 +112,27 @@ uvicorn app.api:app --reload
 ```
 Open http://localhost:8000 in your browser. API docs: http://localhost:8000/docs.
 
-Experiment tracking: notebooks 04-07 log every model run to `mlruns.db` (MLflow, kept out of git).
-Open it from the repo root with `mlflow ui --backend-store-uri sqlite:///mlruns.db` (http://localhost:5000).
+### Run with Docker
+The serving layer (API + model + website) runs in one container; nothing else needs to be installed.
+```bash
+docker compose up --build        # first build takes a few minutes
+```
+Open http://localhost:8000. Stop with Ctrl+C, remove with `docker compose down`.
+The image contains `app/`, the built website, `models/best_rf_xgb.joblib` and `data/processed/`
+(see `Dockerfile`; API dependencies in `requirements-api.txt`).
+
+### MLflow: experiment tracking and model registry
+- Notebooks 04-07 log every model run (parameters and CV/test metrics) to `mlruns.db` in the repo root.
+  The file is committed, so anyone can open all runs without retraining:
+  ```bash
+  mlflow ui --backend-store-uri sqlite:///mlruns.db      # http://localhost:5000
+  ```
+- `python scripts/register_model.py` registers the website model as **petfit-risk** in the MLflow model
+  registry and points the alias **champion** to the new version (threshold and features are stored as tags).
+  Registry model files go to `mlartifacts/` (not in git), so run the script on the laptop that shows the demo.
+- The API can serve the registry version instead of the file:
+  `PETFIT_MODEL_URI=models:/petfit-risk@champion uvicorn app.api:app` (PowerShell: `$env:PETFIT_MODEL_URI="models:/petfit-risk@champion"`).
+  The Docker image uses the file `models/best_rf_xgb.joblib`, the same model as the champion version.
 
 A Streamlit version of the same site uses the same API (for comparison):
 `streamlit run app/streamlit_app.py`, then open http://localhost:8501.

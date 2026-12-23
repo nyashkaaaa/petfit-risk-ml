@@ -5,7 +5,8 @@ __pycache__/
 .virtual_documents/
 anaconda_projects/
 mlruns/
-mlruns.db
+mlartifacts/
+# mlruns.db (MLflow runs and registry) IS committed so the team can open it with mlflow ui
 Untitled*.ipynb
 .env
 .DS_Store
