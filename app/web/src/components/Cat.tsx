@@ -1,69 +1,169 @@
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "./ui";
+import { CALM, SCARED } from "./catShapes";
 
-/** PetFit's cat, drawn in SVG and animated with Motion. `chub` 0..1 is how round the body is. */
-export type Mood = "idle" | "happy" | "eat" | "play" | "sleepy" | "sad";
+/**
+ * PetFit's black cat, drawn in SVG and animated with Motion.
+ * `chub` 0..1 is how round the body is. Mood "scared" switches to the puffed-up pose and the cat jumps;
+ * change `bump` to make it jump again.
+ */
+export type Mood = "idle" | "happy" | "eat" | "play" | "sleepy" | "scared";
 
-const FUR = "#d99a5b";
-const FUR_DARK = "#b9773c";
-const CREAM = "#f6dfc3";
-const INK = "var(--color-ink)";
+const FUR = "#111";
+const SCARED_FUR = "#2a2a2a";
+const EYE = "#f5c518";
+const NOSE = "#c9a3ab";
 
 const loop = (duration: number, delay = 0) => ({ duration, repeat: Infinity, ease: "easeInOut" as const, delay });
+const spring = { type: "spring" as const, bounce: 0.3, duration: 0.8 };
 
-function Eyes({ mood }: { mood: Mood }) {
+/* ---------- shapes traced from the reference pictures ---------- */
+
+type Pt = [number, number];
+const pairs = (a: number[]): Pt[] => Array.from({ length: a.length / 2 }, (_, i) => [a[2 * i], a[2 * i + 1]]);
+const CALM_PTS = pairs(CALM);
+const SCARED_PTS = pairs(SCARED);
+
+/** Smooth closed path through the points (Catmull-Rom turned into cubic Beziers). */
+function smooth(p: Pt[]) {
+  const n = p.length;
+  let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d + " Z";
+}
+const jagged = (p: Pt[]) => `M ${p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L ")} Z`;
+
+/* ---------- calm, sitting pose (first picture) ---------- */
+
+const NECK_Y = 74; // below this line the body widens with chub
+const BELLY_Y = 145;
+const BODY_CX = 105;
+const TAIL_ROOT: Pt = [148, 168];
+const isTail = ([x, y]: Pt) => x > 147 && y > 160;
+
+/** Widen the body for a rounder cat; the head stays the same. The tail follows the back and can swing. */
+function calmShape(c: number, tailAngle: number) {
+  const k = 0.75 * (c - 0.3);
+  const factor = (y: number) => 1 + k * Math.min(1, Math.max(0, (y - NECK_Y) / (BELLY_Y - NECK_Y)));
+  const shift = (152 - BODY_CX) * (factor(TAIL_ROOT[1]) - 1);
+  const a = (tailAngle * Math.PI) / 180;
+  const pts = CALM_PTS.map(([x, y]): Pt => {
+    if (isTail([x, y])) {
+      const dx = x - TAIL_ROOT[0], dy = y - TAIL_ROOT[1];
+      return [TAIL_ROOT[0] + shift + dx * Math.cos(a) - dy * Math.sin(a), TAIL_ROOT[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+    }
+    return [BODY_CX + (x - BODY_CX) * factor(y), y];
+  });
+  return smooth(pts);
+}
+
+const EYES: Pt[] = [[64, 54], [99.7, 53.7]];
+
+function CalmEyes({ mood }: { mood: Mood }) {
   if (mood === "happy" || mood === "play") {
     return (
-      <g stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none">
-        <path d="M -20 -2 q 6 -8 12 0" />
-        <path d="M 8 -2 q 6 -8 12 0" />
+      <g stroke={EYE} strokeWidth="3.2" strokeLinecap="round" fill="none">
+        {EYES.map(([x, y]) => <path key={x} d={`M ${x - 7} ${y + 2} q 7 -9 14 0`} />)}
       </g>
     );
   }
   if (mood === "sleepy") {
     return (
-      <g stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none">
-        <path d="M -20 -3 q 6 4 12 0" />
-        <path d="M 8 -3 q 6 4 12 0" />
+      <g stroke={EYE} strokeWidth="3" strokeLinecap="round" fill="none">
+        {EYES.map(([x, y]) => <path key={x} d={`M ${x - 7} ${y + 1} q 7 5 14 0`} />)}
       </g>
     );
   }
-  // open eyes that blink every few seconds
+  // yellow ring eyes like the picture; they blink every few seconds
   return (
     <motion.g
       style={{ transformBox: "fill-box", transformOrigin: "center" }}
       animate={{ scaleY: [1, 1, 0.1, 1] }}
-      transition={{ duration: 0.35, times: [0, 0.4, 0.6, 1], repeat: Infinity, repeatDelay: 3.2 }}
+      transition={{ duration: 0.35, times: [0, 0.4, 0.6, 1], repeat: Infinity, repeatDelay: 3.4 }}
     >
-      <ellipse cx="-14" cy="-3" rx="5" ry="6.5" fill={INK} />
-      <ellipse cx="14" cy="-3" rx="5" ry="6.5" fill={INK} />
-      <circle cx="-12.5" cy="-5.5" r="1.7" fill="#fff" />
-      <circle cx="15.5" cy="-5.5" r="1.7" fill="#fff" />
-      {mood === "sad" && (
-        <g stroke={INK} strokeWidth="2.2" strokeLinecap="round">
-          <path d="M -21 -11 l 10 -4" />
-          <path d="M 21 -11 l -10 -4" />
+      {/* thick yellow ring, wider on the outer side; the black pupil sits toward the nose, as in the picture */}
+      {EYES.map(([x, y], i) => (
+        <g key={x}>
+          <ellipse cx={x} cy={y} rx="8" ry="8.6" fill={EYE} />
+          <ellipse cx={x + (i === 0 ? 1.7 : -1.7)} cy={y + 0.2} rx="4.6" ry="6.2" fill={FUR} />
         </g>
+      ))}
+    </motion.g>
+  );
+}
+
+function CalmCat({ c, mood }: { c: number; mood: Mood }) {
+  const swing = mood === "play" ? 10 : 4;
+  const k = 0.75 * (c - 0.3);
+  const pawX = (x: number) => BODY_CX + (x - BODY_CX) * (1 + k);
+  return (
+    <motion.g
+      style={{ transformBox: "view-box", transformOrigin: "105px 210px" }}
+      animate={{ rotate: mood === "play" ? [0, 2.5, 0, -2, 0] : mood === "sleepy" ? 2 : 0 }}
+      transition={mood === "play" ? loop(1.2) : { duration: 0.6, ease: EASE }}
+    >
+      {/* breathing body; the tail tip swings */}
+      <motion.g
+        style={{ transformBox: "view-box", transformOrigin: "105px 210px" }}
+        animate={{ scaleY: mood === "sleepy" ? [1, 1.025, 1] : [1, 1.012, 1] }}
+        transition={loop(mood === "sleepy" ? 2.6 : 1.8)}
+      >
+        <motion.path
+          fill={FUR}
+          initial={false}
+          animate={{ d: [calmShape(c, 0), calmShape(c, -swing), calmShape(c, 0), calmShape(c, swing * 0.4), calmShape(c, 0)] }}
+          transition={loop(mood === "play" ? 1 : 3)}
+        />
+        {/* two round front paws, as in the picture */}
+        <motion.ellipse cy="188" rx="10" ry="8" fill={FUR} initial={false} animate={{ cx: pawX(66) }} transition={spring} />
+        <motion.ellipse cy="189.5" rx="10" ry="7.5" fill={FUR} initial={false} animate={{ cx: pawX(87) }} transition={spring} />
+      </motion.g>
+      <CalmEyes mood={mood} />
+      <path d="M 80 61 h 4.4 l -2.2 2.6 z" fill={NOSE} />
+      {mood === "eat" && (
+        <motion.ellipse cx="82" cy="68" rx="3" ry="2.2" fill={NOSE}
+          style={{ transformBox: "fill-box", transformOrigin: "top" }}
+          animate={{ scaleY: [1, 0.3, 1] }} transition={loop(0.45)} />
       )}
     </motion.g>
   );
 }
 
-function Mouth({ mood }: { mood: Mood }) {
-  if (mood === "eat") {
-    return (
-      <motion.ellipse
-        cx="0" cy="14" rx="5" ry="4" fill="var(--color-risk)" stroke={INK} strokeWidth="2"
-        style={{ transformBox: "fill-box", transformOrigin: "top" }}
-        animate={{ scaleY: [1, 0.3, 1] }}
-        transition={loop(0.45)}
-      />
-    );
-  }
-  if (mood === "sad") {
-    return <path d="M -7 15 q 7 -6 14 0" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />;
-  }
-  return <path d="M 0 9 q -4 6 -9 2 M 0 9 q 4 6 9 2" stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />;
+/* ---------- scared, puffed-up pose (second picture) ---------- */
+
+const SCARED_CX = 112;
+
+function ScaredCat({ c }: { c: number }) {
+  const f = 1 + 0.55 * (c - 0.3);
+  const pts = SCARED_PTS.map(([x, y]): Pt => [SCARED_CX + (x - SCARED_CX) * f, y]);
+  const eye = (x: number) => SCARED_CX + (x - SCARED_CX) * f;
+  return (
+    <motion.g
+      // little shiver while scared
+      animate={{ x: [-1, 1, -1] }}
+      transition={{ duration: 0.12, repeat: Infinity, ease: "linear" }}
+    >
+      <motion.path fill={SCARED_FUR} initial={false} animate={{ d: jagged(pts) }} transition={spring} />
+      {/* white ring eyes */}
+      <ellipse cx={eye(71.5)} cy={86.5} rx="7.2" ry="12" fill={SCARED_FUR} stroke="#fff" strokeWidth="2.8" />
+      <ellipse cx={eye(101.4)} cy={86} rx="7.6" ry="12.8" fill={SCARED_FUR} stroke="#fff" strokeWidth="2.8" />
+      {/* "!" above the head */}
+      <motion.text
+        x={eye(150)} y="30" fontSize="24" fontWeight="800" fill="var(--color-risk)"
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", bounce: 0.6, duration: 0.5, delay: 0.1 }}
+        style={{ transformBox: "fill-box", transformOrigin: "center" }}
+      >
+        !
+      </motion.text>
+    </motion.g>
+  );
 }
 
 export default function Cat({
@@ -72,133 +172,82 @@ export default function Cat({
   size = 220,
   className = "",
   label,
+  bump = 0,
 }: {
   chub?: number;
   mood?: Mood;
   size?: number;
   className?: string;
   label?: string;
+  bump?: number;
 }) {
   const c = Math.min(1, Math.max(0, chub));
-  const bodyRx = 40 + c * 30;
-  const headRx = 38 + c * 8;
-  const paw = 12 + c * 9;
-  const spring = { type: "spring" as const, bounce: 0.35, duration: 0.8 };
+  const scared = mood === "scared";
 
   return (
     <svg viewBox="0 0 240 230" width={size} className={`overflow-visible ${className}`} role="img" aria-label={label ?? "cat"}>
       {/* ground shadow grows with the body */}
-      <motion.ellipse cx="115" cy="214" ry="6" fill="var(--color-line)" animate={{ rx: bodyRx + 12 }} transition={spring} />
+      <motion.ellipse cx="112" cy="213" ry="5" fill="var(--color-line)" initial={false} animate={{ rx: 62 + c * 34 }} transition={spring} />
 
-      {/* tail behind the body */}
-      <motion.g
-        animate={{ x: bodyRx - 40 }}
-        transition={spring}
-      >
-        <motion.g
-          style={{ transformBox: "view-box", transformOrigin: "142px 196px" }}
-          animate={{ rotate: mood === "play" ? [0, 22, -6, 22, 0] : mood === "sleepy" ? 0 : [0, 10, 0, -5, 0] }}
-          transition={loop(mood === "play" ? 1.1 : 2.8)}
-        >
-          <path d="M 142 196 C 182 198, 196 166, 186 136 C 181 122, 170 120, 166 130" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" />
-          <path d="M 142 196 C 182 198, 196 166, 186 136 C 181 122, 170 120, 166 130" fill="none" stroke={FUR} strokeWidth="12" strokeLinecap="round" />
-          <path d="M 184 150 l 7 2 M 189 166 l 7 0" stroke={FUR_DARK} strokeWidth="3" strokeLinecap="round" />
-        </motion.g>
-      </motion.g>
-
-      {/* breathing body */}
-      <motion.g
-        style={{ transformBox: "view-box", transformOrigin: "115px 210px" }}
-        animate={{ scaleY: mood === "sleepy" ? [1, 1.03, 1] : [1, 1.015, 1] }}
-        transition={loop(mood === "sleepy" ? 2.6 : 1.8)}
-      >
-        <motion.ellipse cx="115" cy="164" ry="46" fill={FUR} stroke={INK} strokeWidth="3" animate={{ rx: bodyRx }} transition={spring} />
-        <motion.ellipse cx="115" cy="172" ry="32" fill={CREAM} animate={{ rx: bodyRx * 0.55 }} transition={spring} />
-        {/* side stripes */}
-        <motion.g animate={{ x: -(bodyRx - 40) }} transition={spring} stroke={FUR_DARK} strokeWidth="3.5" strokeLinecap="round">
-          <path d="M 80 150 q 6 2 9 8" />
-          <path d="M 78 166 q 6 2 9 8" />
-        </motion.g>
-        <motion.g animate={{ x: bodyRx - 40 }} transition={spring} stroke={FUR_DARK} strokeWidth="3.5" strokeLinecap="round">
-          <path d="M 150 150 q -6 2 -9 8" />
-          <path d="M 152 166 q -6 2 -9 8" />
-        </motion.g>
-
-        {/* front paws; the right one bats the ball when playing */}
-        <motion.ellipse cy="206" rx="12" ry="7.5" fill={FUR} stroke={INK} strokeWidth="3" animate={{ cx: 115 - paw }} transition={spring} />
-        <motion.ellipse
-          cy="206" rx="12" ry="7.5" fill={FUR} stroke={INK} strokeWidth="3"
-          animate={mood === "play" ? { cx: 115 + paw + 6, cy: [206, 190, 206] } : { cx: 115 + paw, cy: 206 }}
-          transition={mood === "play" ? { cx: spring, cy: loop(0.7) } : spring}
-        />
-      </motion.g>
-
-      {/* head */}
-      <motion.g
-        style={{ transformBox: "view-box", transformOrigin: "115px 120px" }}
-        animate={{ rotate: mood === "play" ? [0, 7, 0, -4, 0] : mood === "sad" ? -6 : mood === "sleepy" ? 8 : [0, 2, 0] }}
-        transition={mood === "play" ? loop(1.4) : mood === "sad" || mood === "sleepy" ? { duration: 0.6, ease: EASE } : loop(4)}
-      >
-        <g transform="translate(115 94)">
-          {/* ears, the left one twitches now and then */}
+      <AnimatePresence mode="wait" initial={false}>
+        {scared ? (
+          // a new key on every bump remounts the group, so the jump plays again
           <motion.g
-            style={{ transformBox: "view-box", transformOrigin: "-18px -30px" }}
-            animate={{ rotate: [0, 0, -14, 0] }}
-            transition={{ duration: 0.4, times: [0, 0.3, 0.6, 1], repeat: Infinity, repeatDelay: 4.5 }}
+            key={`scared-${bump}`}
+            initial={{ y: 0, opacity: 1 }}
+            animate={{ y: [0, -52, 0, -14, 0] }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.7, times: [0, 0.35, 0.6, 0.8, 1], ease: "easeOut" }}
           >
-            <path d="M -36 -14 L -30 -52 L -8 -32 Z" fill={FUR} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-            <path d="M -30 -20 L -27 -42 L -15 -31 Z" fill="var(--color-blush)" />
+            <ScaredCat c={c} />
           </motion.g>
-          <path d="M 36 -14 L 30 -52 L 8 -32 Z" fill={FUR} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-          <path d="M 30 -20 L 27 -42 L 15 -31 Z" fill="var(--color-blush)" />
-
-          <motion.ellipse cx="0" cy="0" ry="34" fill={FUR} stroke={INK} strokeWidth="3" animate={{ rx: headRx }} transition={spring} />
-          <g stroke={FUR_DARK} strokeWidth="3.5" strokeLinecap="round">
-            <path d="M -9 -31 l 2 9" />
-            <path d="M 0 -33 v 10" />
-            <path d="M 9 -31 l -2 9" />
-          </g>
-          <ellipse cx="0" cy="12" rx="16" ry="11" fill={CREAM} />
-          <circle cx="-24" cy="9" r="6" fill="var(--color-blush)" opacity="0.75" />
-          <circle cx="24" cy="9" r="6" fill="var(--color-blush)" opacity="0.75" />
-
-          <Eyes mood={mood} />
-          <path d="M -4.5 4 h 9 l -4.5 5 z" fill="var(--color-risk)" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
-          <Mouth mood={mood} />
-
-          <g stroke={INK} strokeWidth="1.6" strokeLinecap="round" opacity="0.8">
-            <path d="M -17 8 L -44 3" />
-            <path d="M -17 12 L -44 14" />
-            <path d="M 17 8 L 44 3" />
-            <path d="M 17 12 L 44 14" />
-          </g>
-        </g>
-      </motion.g>
+        ) : (
+          <motion.g key="calm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.25, ease: EASE }}>
+            <CalmCat c={c} mood={mood} />
+          </motion.g>
+        )}
+      </AnimatePresence>
 
       {/* props for each mood */}
       <AnimatePresence>
         {mood === "eat" && (
-          <motion.g key="bowl" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.3, ease: EASE }}>
-            <path d="M 12 196 h 44 l -6 16 h -32 z" fill="var(--color-risk)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-            {[18, 26, 34, 42, 30, 22, 38].map((x, i) => (
-              <motion.circle key={i} cx={x + 2} cy={192 - (i > 3 ? 5 : 0)} r="3.4" fill={FUR_DARK} stroke={INK} strokeWidth="1"
-                animate={{ y: [0, -2, 0] }} transition={loop(0.9, i * 0.1)} />
-            ))}
+          <motion.g key="bowl" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: { duration: 0.2 } }}
+            transition={{ duration: 0.3, ease: EASE }}>
+            <g transform="translate(-26 176) scale(1.15)">
+              {/* heap of kibble */}
+              <path d="M 7 13 Q 12 1 31 0 Q 50 1 55 13 Z" fill="#5a3522" />
+              {[[13, 10, "#7a4a2e"], [20, 6, "#8c5a3a"], [27, 4, "#6b3f27"], [35, 4, "#7a4a2e"], [42, 6, "#5e3a24"], [49, 10, "#8c5a3a"],
+                [17, 11, "#5e3a24"], [25, 9, "#8c5a3a"], [32, 8, "#7a4a2e"], [39, 9, "#6b3f27"], [46, 11, "#7a4a2e"], [30, 12, "#5e3a24"]].map(([x, y, col], i) => (
+                <motion.ellipse key={i} cx={x as number} cy={y as number} rx="3.6" ry="2.6" fill={col as string}
+                  animate={{ y: [0, -1.5, 0] }} transition={loop(0.9, i * 0.07)} />
+              ))}
+              {/* bowl */}
+              <path d="M 3 12 H 59 L 54 29 Q 53 31 50.5 31 H 11.5 Q 9 31 8 29 Z" fill="#3a6647" />
+              <path d="M 3 12 H 59 L 58 15 H 4 Z" fill="#4b7f59" />
+              <path d="M 49 15 L 46 28" stroke="#4b7f59" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+              {/* fish on the bowl */}
+              <g fill="#e6ede4">
+                <path d="M 21 22 Q 27 16 34 22 Q 27 28 21 22 Z" />
+                <path d="M 33.5 22 L 39 18.5 L 37.5 22 L 39 25.5 Z" />
+              </g>
+              <circle cx="24.5" cy="21.5" r="0.9" fill="#3a6647" />
+            </g>
           </motion.g>
         )}
         {mood === "play" && (
           <motion.g key="ball" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
-            <motion.g animate={{ x: [0, 10, 0], y: [0, -14, 0], rotate: [0, 180, 360] }} transition={loop(0.7)}
+            <motion.g animate={{ x: [0, -10, 0], y: [0, -14, 0], rotate: [0, -180, -360] }} transition={loop(0.7)}
               style={{ transformBox: "fill-box", transformOrigin: "center" }}>
-              <circle cx="214" cy="200" r="13" fill="var(--color-safe)" stroke={INK} strokeWidth="2.5" />
-              <path d="M 203 194 q 11 4 22 0 M 204 205 q 10 -6 20 2" stroke="#e9ebdc" strokeWidth="2" fill="none" />
+              <circle cx="34" cy="200" r="13" fill="var(--color-safe)" stroke="var(--color-ink)" strokeWidth="2.5" />
+              <path d="M 23 194 q 11 4 22 0 M 24 205 q 10 -6 20 2" stroke="#e9ebdc" strokeWidth="2" fill="none" />
             </motion.g>
           </motion.g>
         )}
         {mood === "sleepy" && (
           <motion.g key="z" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} fill="var(--color-ink-2)" fontWeight="700">
             {[0, 1, 2].map((i) => (
-              <motion.text key={i} x={160 + i * 12} y={60 - i * 14} fontSize={12 + i * 4}
+              <motion.text key={i} x={135 + i * 12} y={40 - i * 14} fontSize={12 + i * 4}
                 animate={{ opacity: [0, 1, 0], y: [0, -10, -20] }} transition={loop(2.4, i * 0.6)}>
                 z
               </motion.text>
@@ -207,8 +256,8 @@ export default function Cat({
         )}
         {mood === "happy" && (
           <motion.path key="heart" d="M 0 4 C -8 -4 -4 -12 0 -6 C 4 -12 8 -4 0 4 Z" fill="var(--color-risk)"
-            initial={{ opacity: 0, x: 168, y: 54, scale: 0.6 }}
-            animate={{ opacity: [0, 1, 0], y: [54, 34, 20], scale: [0.6, 1.2, 1] }}
+            initial={{ opacity: 0, x: 140, y: 30, scale: 0.6 }}
+            animate={{ opacity: [0, 1, 0], y: [30, 12, 0], scale: [0.6, 1.2, 1] }}
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
             transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 0.8 }} />
         )}
