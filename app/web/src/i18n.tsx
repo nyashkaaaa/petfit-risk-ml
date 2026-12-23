@@ -275,6 +275,10 @@ const ru = {
     per100: "на 100 г",
     atwater: " (рассчитано по формуле Этуотера)",
     meals: "Кормлений в день",
+    swapTitle: "Корма с меньшим количеством углеводов",
+    swapNote: (k: number) => `Те же ${k} ккал в день, но больше энергии из белка. Меняйте корм постепенно, за 7-10 дней.`,
+    swapCarbs: (a: number, b: number) => `углеводы ${a}% → ${b}%`,
+    swapPick: "Выбрать",
     factor: (f: string, note: string) => `Коэффициент ${f}: ${note}. Норму стоит согласовать с ветеринаром.`,
     carbs: (p: number) => `В этом корме ${p}% энергии из углеводов, это выше среднего для сухих кормов (33%).`,
     notes: {
@@ -560,6 +564,10 @@ const en: Dict = {
     per100: "per 100 g",
     atwater: " (calculated with the Atwater formula)",
     meals: "Meals per day",
+    swapTitle: "Foods with fewer carbs",
+    swapNote: (k) => `The same ${k} kcal per day, but more energy from protein. Switch food gradually over 7-10 days.`,
+    swapCarbs: (a, b) => `carbs ${a}% → ${b}%`,
+    swapPick: "Choose",
     factor: (f, note) => `Factor ${f}: ${note}. Agree the amount with your vet.`,
     carbs: (p) => `${p}% of this food's energy comes from carbs, above the average for dry food (33%).`,
     notes: {

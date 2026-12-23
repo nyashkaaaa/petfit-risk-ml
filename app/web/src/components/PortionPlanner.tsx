@@ -3,6 +3,7 @@ import { api, type Answers, type Food, type Portion } from "../api";
 import Feeder from "./Feeder";
 import { Card, Choice, CountUp } from "./ui";
 import { fmt, useLang } from "../i18n";
+import FoodSwap from "./FoodSwap";
 
 export default function PortionPlanner({ answers, atRisk }: { answers: Answers; atRisk: boolean }) {
   const { t, lang } = useLang();
@@ -132,6 +133,7 @@ export default function PortionPlanner({ answers, atRisk }: { answers: Answers; 
                   {P.carbs(Math.round(food.carb_pct_me))}
                 </p>
               )}
+              {atRisk && <FoodSwap food={food} foods={foods} portion={portion} onPick={setFoodId} />}
               <Feeder food={food} portion={portion} />
             </div>
           )}
