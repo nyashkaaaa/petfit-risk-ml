@@ -36,7 +36,7 @@ export default function Result({ answers }: { answers: Answers }) {
   if (error) {
     return (
       <div className="mx-auto max-w-xl px-5 py-24 text-center">
-        <Cat mood="sad" chub={0.3} size={160} className="mx-auto" label="PetFit cat" />
+        <Cat mood="scared" chub={0.3} size={160} className="mx-auto" label="PetFit cat" />
         <h2 className="mt-6 text-2xl font-semibold">{R.error}</h2>
         <p className="mt-3 text-ink-2">
           {R.errorHint} <code className="px-1.5 py-0.5 rounded bg-sand text-ink">uvicorn app.api:app</code> {R.errorHint2}
@@ -72,7 +72,7 @@ export default function Result({ answers }: { answers: Answers }) {
         </div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
           className="hidden md:block">
-          <Cat chub={chubOf(pred.probability)} mood={level === "low" ? "happy" : level === "medium" ? "idle" : "sad"} size={170} label="PetFit cat" />
+          <Cat chub={chubOf(pred.probability)} mood={level === "low" ? "happy" : level === "medium" ? "idle" : "scared"} size={170} label="PetFit cat" />
         </motion.div>
       </div>
 

@@ -54,7 +54,7 @@ export default function WhatIf({ answers, base }: { answers: Answers; base: Pred
 
   const sorted = [...options].sort((a, b) => (effects[a.key] ?? 0) - (effects[b.key] ?? 0));
   const delta = Math.round((after.probability - base.probability) * 100);
-  const mood: Mood = on.length === 0 ? "idle" : delta <= -2 ? "happy" : delta >= 2 ? "sad" : "idle";
+  const mood: Mood = on.length === 0 ? "idle" : delta <= -2 ? "happy" : delta >= 2 ? "scared" : "idle";
   const say = on.length === 0 ? W.catSays.same : delta <= -2 ? W.catSays.better : delta >= 2 ? W.catSays.worse : W.catSays.same;
 
   if (options.length === 0) {
@@ -74,7 +74,7 @@ export default function WhatIf({ answers, base }: { answers: Answers; base: Pred
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
         <Card className="p-6 sm:p-8 flex flex-col items-center">
           <Bubble text={say} className="self-stretch" />
-          <Cat chub={chubOf(after.probability)} mood={mood} size={210} className="mt-2" label="PetFit cat" />
+          <Cat chub={chubOf(after.probability)} mood={mood} bump={on.length} size={210} className="mt-2" label="PetFit cat" />
           <div className="mt-2 w-full">
             <RiskGauge probability={after.probability} baseline={base.baseline} level={after.level} compact delay={0} />
           </div>

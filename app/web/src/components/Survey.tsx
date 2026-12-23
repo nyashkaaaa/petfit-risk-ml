@@ -60,23 +60,23 @@ function react(key: keyof Answers | null, d: Draft, t: ReturnType<typeof useLang
     case "diet_type":
       return [d.diet_type === "dry" ? c.dry : d.diet_type === "wet" ? c.wet : c.mixedDiet, "eat"];
     case "feeding":
-      return [d.feeding === "free" ? c.free : c.scheduled, d.feeding === "free" ? "eat" : "happy"];
+      return [d.feeding === "free" ? c.free : c.scheduled, d.feeding === "free" ? "scared" : "happy"];
     case "treats":
-      return [MUCH(d.treats) ? c.treatsMuch : c.treatsLittle, MUCH(d.treats) ? "eat" : "happy"];
+      return [MUCH(d.treats) ? c.treatsMuch : c.treatsLittle, d.treats === "often" ? "scared" : MUCH(d.treats) ? "eat" : "happy"];
     case "human_food":
-      return [MUCH(d.human_food) ? c.tableMuch : c.tableLittle, MUCH(d.human_food) ? "eat" : "idle"];
+      return [MUCH(d.human_food) ? c.tableMuch : c.tableLittle, d.human_food === "often" ? "scared" : MUCH(d.human_food) ? "eat" : "idle"];
     case "begs":
-      return [MUCH(d.begs) ? c.begsMuch : c.begsLittle, MUCH(d.begs) ? "eat" : "idle"];
+      return [MUCH(d.begs) ? c.begsMuch : c.begsLittle, d.begs === "often" ? "scared" : MUCH(d.begs) ? "eat" : "idle"];
     case "gives_in":
-      return [d.gives_in ? c.givesInYes : c.givesInNo, d.gives_in ? "eat" : "play"];
+      return [d.gives_in ? c.givesInYes : c.givesInNo, d.gives_in ? "scared" : "play"];
     case "play":
-      return [d.play === "daily" ? c.playDaily : c.playRarely, d.play === "daily" ? "play" : d.play === "rarely" ? "sleepy" : "idle"];
+      return [d.play === "daily" ? c.playDaily : c.playRarely, d.play === "daily" ? "play" : d.play === "rarely" ? "scared" : "idle"];
     case "outdoor":
       return [d.outdoor === "indoor" ? c.indoor : c.outside, d.outdoor === "indoor" ? "idle" : "play"];
     case "source":
       return [c.source, "happy"];
     case "chubby_ok":
-      return [(d.chubby_ok ?? 3) >= 4 ? c.chubbyHigh : c.chubbyLow, (d.chubby_ok ?? 3) >= 4 ? "sad" : "happy"];
+      return [(d.chubby_ok ?? 3) >= 4 ? c.chubbyHigh : c.chubbyLow, (d.chubby_ok ?? 3) >= 4 ? "scared" : "happy"];
     default:
       return [c.hello, "idle"];
   }
@@ -89,10 +89,12 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [lastKey, setLastKey] = useState<keyof Answers | null>(null);
+  const [bump, setBump] = useState(0); // every answer makes a scared cat jump again
 
   const set: Setter = (k, v) => {
     setDraft((d) => ({ ...d, [k]: v }));
     setLastKey(k);
+    setBump((b) => b + 1);
   };
 
   const STEPS = useMemo<{ title: string; questions: Question[] }[]>(() => {
@@ -238,7 +240,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
 
         {/* small companion on phones, above the questions */}
         <div className="lg:hidden mt-6 flex items-end gap-3">
-          <Cat chub={chub} mood={mood} size={96} label="PetFit cat" />
+          <Cat chub={chub} mood={mood} bump={bump} size={96} label="PetFit cat" />
           <Bubble text={line} className="flex-1 mb-6" />
         </div>
 
@@ -284,7 +286,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         <div className="sticky top-24 pt-16">
           <Bubble text={line} />
           <div className="mt-4 flex justify-center">
-            <Cat chub={chub} mood={mood} size={250} label="PetFit cat" />
+            <Cat chub={chub} mood={mood} bump={bump} size={250} label="PetFit cat" />
           </div>
         </div>
       </aside>
