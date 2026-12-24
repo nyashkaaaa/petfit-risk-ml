@@ -81,6 +81,8 @@ export interface Option<T> {
   value: T;
   label: string;
   hint?: string;
+  /** Optional colour dot shown before the label (used for the fur colour). */
+  swatch?: string;
 }
 
 /** Single-choice group rendered as pill buttons (radio semantics for screen readers). */
@@ -117,7 +119,10 @@ export function Choice<T extends string | number | boolean>({
                 transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
               />
             )}
-            <span className="relative">{o.label}</span>
+            <span className="relative flex items-center gap-2">
+              {o.swatch && <span className="size-4 rounded-full border border-ink-3/60" style={{ background: o.swatch }} aria-hidden />}
+              {o.label}
+            </span>
           </button>
         );
       })}

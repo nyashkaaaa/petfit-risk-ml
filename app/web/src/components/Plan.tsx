@@ -42,7 +42,7 @@ function load(): Saved {
   return { habits: [], done: {} };
 }
 
-export default function Plan({ factors }: { factors: Factor[] }) {
+export default function Plan({ factors, name = "" }: { factors: Factor[]; name?: string }) {
   const { t } = useLang();
   const P = t.plan;
 
@@ -176,7 +176,7 @@ export default function Plan({ factors }: { factors: Factor[] }) {
               </Button>
             </div>
             <div className="hidden lg:flex flex-col items-center">
-              <Bubble text={finished ? P.done : P.progress(doneCount, total)} />
+              <Bubble text={finished ? P.done(name) : P.progress(doneCount, total)} />
               <Cat chub={0.45 - (total ? doneCount / total : 0) * 0.3} mood={finished ? "happy" : doneCount > 0 ? "play" : "idle"} size={150} className="mt-2" label="PetFit cat" />
             </div>
           </div>

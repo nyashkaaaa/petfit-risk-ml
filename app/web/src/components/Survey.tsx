@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import type { Answers, Freq } from "../api";
+import type { Answers, CatColor, Freq } from "../api";
+import { CatColorContext, PALETTE } from "../catColor";
 import { useLang } from "../i18n";
 import Cat, { Bubble, type Mood } from "./Cat";
 import { Button, Choice, EASE, Eyebrow, Icon, Stepper, type Option } from "./ui";
@@ -21,7 +22,8 @@ function choice<K extends keyof Answers>(key: K, options: Option<Answers[K] & (s
   );
 }
 
-const DEFAULTS: Draft = { age_years: 4, weight_kg: 4.5 };
+const DEFAULTS: Draft = { age_years: 4, weight_kg: 4.5, cat_name: "", cat_color: "black" };
+const COLORS: CatColor[] = ["black", "grey", "white", "ginger", "cream"];
 const MUCH = (f?: Freq) => f === "sometimes" || f === "often";
 
 /**
@@ -45,8 +47,13 @@ function chubFromDraft(d: Draft) {
 
 /** The cat's line and mood after the last answer. */
 function react(key: keyof Answers | null, d: Draft, t: ReturnType<typeof useLang>["t"]): [string, Mood] {
-  const c = t.cat;
+  const c = t.cat(d.sex ?? "female");
+  const name = (d.cat_name ?? "").trim();
   switch (key) {
+    case "cat_name":
+      return [c.named(name), "happy"];
+    case "cat_color":
+      return [c.color, "happy"];
     case "age_years":
       return [c.age(d.age_years ?? 4), (d.age_years ?? 4) >= 11 ? "sleepy" : "happy"];
     case "sex":
@@ -78,7 +85,7 @@ function react(key: keyof Answers | null, d: Draft, t: ReturnType<typeof useLang
     case "chubby_ok":
       return [(d.chubby_ok ?? 3) >= 4 ? c.chubbyHigh : c.chubbyLow, (d.chubby_ok ?? 3) >= 4 ? "scared" : "happy"];
     default:
-      return [c.hello, "idle"];
+      return [c.hello(name), "idle"];
   }
 }
 
@@ -97,7 +104,9 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
     setBump((b) => b + 1);
   };
 
+  const sex = draft.sex ?? "female";
   const STEPS = useMemo<{ title: string; questions: Question[] }[]>(() => {
+    const Q = S.q(sex); // in Russian the questions say "кот" or "кошка"
     const FREQ: Option<Freq>[] = (["never", "rarely", "sometimes", "often"] as Freq[]).map((v) => ({ value: v, label: t.freq[v] }));
     const YES_NO: Option<boolean>[] = [
       { value: true, label: t.yes },
@@ -109,21 +118,43 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         title: S.steps.cat,
         questions: [
           {
-            key: "age_years",
-            title: S.q.age,
+            key: "cat_name",
+            title: Q.name,
+            note: Q.nameNote,
             render: (d, set) => (
-              <Stepper label={S.q.age} value={d.age_years ?? 4} min={0} max={25} step={0.5} unit={t.common.years} onChange={(v) => set("age_years", v)} />
+              <input
+                type="text"
+                value={d.cat_name ?? ""}
+                maxLength={24}
+                placeholder={Q.namePlaceholder}
+                aria-label={Q.name}
+                onChange={(e) => set("cat_name", e.target.value)}
+                className="h-11 w-full max-w-xs rounded-full border border-line bg-card px-4 text-[15px] outline-none focus:border-ink"
+              />
             ),
           },
-          { key: "sex", title: S.q.sex, render: choice("sex", [{ value: "female", label: a.female }, { value: "male", label: a.male }]) },
-          { key: "neutered", title: S.q.neutered, render: choice("neutered", YES_NO) },
-          { key: "breed", title: S.q.breed, render: choice("breed", [{ value: "mixed", label: a.mixed }, { value: "purebred", label: a.purebred }]) },
+          { key: "sex", title: Q.sex, render: choice("sex", [{ value: "female", label: a.female }, { value: "male", label: a.male }]) },
+          {
+            key: "cat_color",
+            title: Q.color,
+            note: Q.colorNote,
+            render: choice("cat_color", COLORS.map((col) => ({ value: col, label: a.colors[col], swatch: PALETTE[col].swatch }))),
+          },
+          {
+            key: "age_years",
+            title: Q.age,
+            render: (d, set) => (
+              <Stepper label={Q.age} value={d.age_years ?? 4} min={0} max={25} step={0.5} unit={t.common.years} onChange={(v) => set("age_years", v)} />
+            ),
+          },
+          { key: "neutered", title: Q.neutered, render: choice("neutered", YES_NO) },
+          { key: "breed", title: Q.breed, render: choice("breed", [{ value: "mixed", label: a.mixed }, { value: "purebred", label: a.purebred }]) },
           {
             key: "weight_kg",
-            title: S.q.weight,
-            note: S.q.weightNote,
+            title: Q.weight,
+            note: Q.weightNote,
             render: (d, set) => (
-              <Stepper label={S.q.weight} value={d.weight_kg ?? 4.5} min={0.5} max={12} step={0.1} unit={t.common.kg}
+              <Stepper label={Q.weight} value={d.weight_kg ?? 4.5} min={0.5} max={12} step={0.1} unit={t.common.kg}
                 onChange={(v) => set("weight_kg", Math.round(v * 10) / 10)} />
             ),
           },
@@ -134,7 +165,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         questions: [
           {
             key: "diet_type",
-            title: S.q.diet,
+            title: Q.diet,
             render: choice("diet_type", [
               { value: "dry", label: a.dry },
               { value: "wet", label: a.wet },
@@ -144,7 +175,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
           },
           {
             key: "feeding",
-            title: S.q.feeding,
+            title: Q.feeding,
             render: choice("feeding", [
               { value: "1", label: a.f1 },
               { value: "2", label: a.f2 },
@@ -152,18 +183,18 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
               { value: "free", label: a.free },
             ]),
           },
-          { key: "treats", title: S.q.treats, render: choice("treats", FREQ) },
-          { key: "human_food", title: S.q.humanFood, render: choice("human_food", FREQ) },
+          { key: "treats", title: Q.treats, render: choice("treats", FREQ) },
+          { key: "human_food", title: Q.humanFood, render: choice("human_food", FREQ) },
         ],
       },
       {
         title: S.steps.behaviour,
         questions: [
-          { key: "begs", title: S.q.begs, render: choice("begs", FREQ) },
-          { key: "gives_in", title: S.q.givesIn, render: choice("gives_in", YES_NO) },
+          { key: "begs", title: Q.begs, render: choice("begs", FREQ) },
+          { key: "gives_in", title: Q.givesIn, render: choice("gives_in", YES_NO) },
           {
             key: "play",
-            title: S.q.play,
+            title: Q.play,
             render: choice("play", [
               { value: "daily", label: a.daily },
               { value: "weekly", label: a.weekly },
@@ -172,7 +203,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
           },
           {
             key: "outdoor",
-            title: S.q.outdoor,
+            title: Q.outdoor,
             render: choice("outdoor", [
               { value: "indoor", label: a.indoor },
               { value: "yard", label: a.yard },
@@ -186,7 +217,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         questions: [
           {
             key: "source",
-            title: S.q.source,
+            title: Q.source,
             render: choice("source", [
               { value: "shelter", label: a.shelter },
               { value: "breeder", label: a.breeder },
@@ -198,14 +229,14 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
           },
           {
             key: "chubby_ok",
-            title: S.q.chubby,
-            note: S.q.chubbyNote,
+            title: Q.chubby,
+            note: Q.chubbyNote,
             render: choice("chubby_ok", [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))),
           },
         ],
       },
     ];
-  }, [t, S]);
+  }, [t, S, sex]);
 
   const current = STEPS[step];
   const complete = current.questions.every((q) => draft[q.key] !== undefined);
@@ -221,6 +252,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
   };
 
   return (
+    <CatColorContext.Provider value={draft.cat_color ?? "black"}>
     <div className="mx-auto max-w-5xl px-5 sm:px-8 pt-6 pb-16 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-x-14">
       <div className="min-w-0">
         <div className="flex items-center justify-between text-sm">
@@ -275,7 +307,7 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
           <Button variant="ghost" onClick={() => move(-1)} className={step === 0 ? "invisible" : ""}>
             <Icon name="left" /> {S.back}
           </Button>
-          <Button disabled={!complete} onClick={() => (last ? onDone(draft as Answers) : move(1))}>
+          <Button disabled={!complete} onClick={() => (last ? onDone({ ...draft, cat_name: (draft.cat_name ?? "").trim() } as Answers) : move(1))}>
             {last ? S.finish : S.next} <Icon name="right" />
           </Button>
         </div>
@@ -291,5 +323,6 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         </div>
       </aside>
     </div>
+    </CatColorContext.Provider>
   );
 }

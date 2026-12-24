@@ -1,16 +1,19 @@
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "./ui";
 import { CALM, SCARED } from "./catShapes";
+import type { CatColor } from "../api";
+import { PALETTE, useCatColor } from "../catColor";
 
 /**
- * PetFit's black cat, drawn in SVG and animated with Motion.
+ * PetFit's cat, drawn in SVG and animated with Motion. Black by default; the fur colour comes from
+ * the survey answer through CatColorContext (or the `color` prop).
  * `chub` 0..1 is how round the body is. Mood "scared" switches to the puffed-up pose and the cat jumps;
  * change `bump` to make it jump again.
  */
 export type Mood = "idle" | "happy" | "eat" | "play" | "sleepy" | "scared";
 
-const FUR = "#111";
-const SCARED_FUR = "#2a2a2a";
+const PUPIL = "#111";
+type Pal = (typeof PALETTE)[CatColor];
 const EYE = "#f5c518";
 const NOSE = "#c9a3ab";
 
@@ -64,17 +67,18 @@ function calmShape(c: number, tailAngle: number) {
 
 const EYES: Pt[] = [[64, 54], [99.7, 53.7]];
 
-function CalmEyes({ mood }: { mood: Mood }) {
+function CalmEyes({ mood, pal }: { mood: Mood; pal: Pal }) {
+  const lid = pal.outline ?? EYE; // closed eyes: yellow on dark fur, dark on light fur
   if (mood === "happy" || mood === "play") {
     return (
-      <g stroke={EYE} strokeWidth="3.2" strokeLinecap="round" fill="none">
+      <g stroke={lid} strokeWidth="3.2" strokeLinecap="round" fill="none">
         {EYES.map(([x, y]) => <path key={x} d={`M ${x - 7} ${y + 2} q 7 -9 14 0`} />)}
       </g>
     );
   }
   if (mood === "sleepy") {
     return (
-      <g stroke={EYE} strokeWidth="3" strokeLinecap="round" fill="none">
+      <g stroke={lid} strokeWidth="3" strokeLinecap="round" fill="none">
         {EYES.map(([x, y]) => <path key={x} d={`M ${x - 7} ${y + 1} q 7 5 14 0`} />)}
       </g>
     );
@@ -90,14 +94,15 @@ function CalmEyes({ mood }: { mood: Mood }) {
       {EYES.map(([x, y], i) => (
         <g key={x}>
           <ellipse cx={x} cy={y} rx="8" ry="8.6" fill={EYE} />
-          <ellipse cx={x + (i === 0 ? 1.7 : -1.7)} cy={y + 0.2} rx="4.6" ry="6.2" fill={FUR} />
+          <ellipse cx={x + (i === 0 ? 1.7 : -1.7)} cy={y + 0.2} rx="4.6" ry="6.2" fill={PUPIL} />
         </g>
       ))}
     </motion.g>
   );
 }
 
-function CalmCat({ c, mood }: { c: number; mood: Mood }) {
+function CalmCat({ c, mood, pal }: { c: number; mood: Mood; pal: Pal }) {
+  const line = pal.outline ? { stroke: pal.outline, strokeWidth: 1.6, strokeLinejoin: "round" as const } : {};
   const swing = mood === "play" ? 10 : 4;
   const k = 0.75 * (c - 0.3);
   const pawX = (x: number) => BODY_CX + (x - BODY_CX) * (1 + k);
@@ -114,16 +119,17 @@ function CalmCat({ c, mood }: { c: number; mood: Mood }) {
         transition={loop(mood === "sleepy" ? 2.6 : 1.8)}
       >
         <motion.path
-          fill={FUR}
+          fill={pal.fur}
+          {...line}
           initial={false}
           animate={{ d: [calmShape(c, 0), calmShape(c, -swing), calmShape(c, 0), calmShape(c, swing * 0.4), calmShape(c, 0)] }}
           transition={loop(mood === "play" ? 1 : 3)}
         />
         {/* two round front paws, as in the picture */}
-        <motion.ellipse cy="188" rx="10" ry="8" fill={FUR} initial={false} animate={{ cx: pawX(66) }} transition={spring} />
-        <motion.ellipse cy="189.5" rx="10" ry="7.5" fill={FUR} initial={false} animate={{ cx: pawX(87) }} transition={spring} />
+        <motion.ellipse cy="188" rx="10" ry="8" fill={pal.fur} {...line} initial={false} animate={{ cx: pawX(66) }} transition={spring} />
+        <motion.ellipse cy="189.5" rx="10" ry="7.5" fill={pal.fur} {...line} initial={false} animate={{ cx: pawX(87) }} transition={spring} />
       </motion.g>
-      <CalmEyes mood={mood} />
+      <CalmEyes mood={mood} pal={pal} />
       <path d="M 80 61 h 4.4 l -2.2 2.6 z" fill={NOSE} />
       {mood === "eat" && (
         <motion.ellipse cx="82" cy="68" rx="3" ry="2.2" fill={NOSE}
@@ -138,7 +144,8 @@ function CalmCat({ c, mood }: { c: number; mood: Mood }) {
 
 const SCARED_CX = 112;
 
-function ScaredCat({ c }: { c: number }) {
+function ScaredCat({ c, pal }: { c: number; pal: Pal }) {
+  const ring = pal.outline ?? "#fff"; // white eye rings on dark fur, dark rings on light fur
   const f = 1 + 0.55 * (c - 0.3);
   const pts = SCARED_PTS.map(([x, y]): Pt => [SCARED_CX + (x - SCARED_CX) * f, y]);
   const eye = (x: number) => SCARED_CX + (x - SCARED_CX) * f;
@@ -148,10 +155,10 @@ function ScaredCat({ c }: { c: number }) {
       animate={{ x: [-1, 1, -1] }}
       transition={{ duration: 0.12, repeat: Infinity, ease: "linear" }}
     >
-      <motion.path fill={SCARED_FUR} initial={false} animate={{ d: jagged(pts) }} transition={spring} />
-      {/* white ring eyes */}
-      <ellipse cx={eye(71.5)} cy={86.5} rx="7.2" ry="12" fill={SCARED_FUR} stroke="#fff" strokeWidth="2.8" />
-      <ellipse cx={eye(101.4)} cy={86} rx="7.6" ry="12.8" fill={SCARED_FUR} stroke="#fff" strokeWidth="2.8" />
+      <motion.path fill={pal.scared} stroke={pal.outline} strokeWidth={pal.outline ? 1.6 : 0} initial={false} animate={{ d: jagged(pts) }} transition={spring} />
+      {/* ring eyes */}
+      <ellipse cx={eye(71.5)} cy={86.5} rx="7.2" ry="12" fill={pal.scared} stroke={ring} strokeWidth="2.8" />
+      <ellipse cx={eye(101.4)} cy={86} rx="7.6" ry="12.8" fill={pal.scared} stroke={ring} strokeWidth="2.8" />
       {/* "!" above the head */}
       <motion.text
         x={eye(150)} y="30" fontSize="24" fontWeight="800" fill="var(--color-risk)"
@@ -173,6 +180,7 @@ export default function Cat({
   className = "",
   label,
   bump = 0,
+  color,
 }: {
   chub?: number;
   mood?: Mood;
@@ -180,7 +188,10 @@ export default function Cat({
   className?: string;
   label?: string;
   bump?: number;
+  color?: CatColor;
 }) {
+  const ctxColor = useCatColor();
+  const pal = PALETTE[color ?? ctxColor];
   const c = Math.min(1, Math.max(0, chub));
   const scared = mood === "scared";
 
@@ -199,12 +210,12 @@ export default function Cat({
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.7, times: [0, 0.35, 0.6, 0.8, 1], ease: "easeOut" }}
           >
-            <ScaredCat c={c} />
+            <ScaredCat c={c} pal={pal} />
           </motion.g>
         ) : (
           <motion.g key="calm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.25, ease: EASE }}>
-            <CalmCat c={c} mood={mood} />
+            <CalmCat c={c} mood={mood} pal={pal} />
           </motion.g>
         )}
       </AnimatePresence>
