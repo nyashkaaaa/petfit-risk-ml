@@ -8,7 +8,7 @@ shap
 matplotlib
 seaborn
 scipy
-mlflow
+mlflow==3.19.0  # older versions cannot open mlruns.db
 joblib
 fastapi
 uvicorn

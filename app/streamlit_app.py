@@ -138,7 +138,7 @@ with left:
     )
     label = alt.Chart(pd.DataFrame({"t": [f"{round(p * 100)}%"]})).mark_text(fontSize=40, fontWeight=600, color=INK).encode(text="t:N")
     st.altair_chart(chart + label, width="stretch")
-    st.metric("Вероятность риска", f"{round(p * 100)}%", f"{round((p - base) * 100):+d} п.п. к среднему ({round(base * 100)}%)",
+    st.metric("Оценка риска", f"{round(p * 100)}%", f"{round((p - base) * 100):+d} п.п. к среднему ({round(base * 100)}%)",
               delta_color="inverse")
 
 with right:

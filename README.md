@@ -37,14 +37,27 @@ Models are ranked by CV PR-AUC; test metrics are computed once at the end.
 | Model | Set | CV PR-AUC | Test recall | Test ROC-AUC | Test PR-AUC | Test F1 |
 |---|---|---|---|---|---|---|
 | CatBoost | B | 0.497 ± 0.063 | 0.88 | 0.70 | 0.41 | 0.47 |
-| **Random Forest** (website) | B | 0.496 ± 0.038 | 0.82 | 0.69 | 0.40 | 0.44 |
+| **Random Forest** (website) | B | 0.497 ± 0.038 | 0.82 | 0.69 | 0.40 | 0.44 |
 | XGBoost | B | 0.479 ± 0.054 | 0.82 | 0.69 | 0.42 | 0.43 |
 | Logistic Regression | B | 0.444 ± 0.053 | 0.77 | 0.65 | 0.37 | 0.44 |
 | SVM | B | 0.432 ± 0.058 | 0.77 | 0.66 | 0.38 | 0.43 |
 | MLP | A | 0.415 ± 0.045 | 0.79 | 0.62 | 0.33 | 0.40 |
+| *Baseline: every cat "at risk"* | - | 0.24 | 1.00 | 0.50 | 0.24 | 0.39 |
 
-Random baseline PR-AUC = 0.24. CatBoost and Random Forest are tied by CV; the website uses Random Forest
+The baseline has recall 1.00 only because it flags every cat, so PR-AUC is the main metric: all six models are clearly above 0.24.
+The gain in F1 is smaller (0.44 vs 0.39 for the website model). CatBoost and Random Forest are tied by CV; the website uses Random Forest
 because its CV score varies less across folds. Full table: `docs/results_all_models.csv`.
+
+**Are 14 questions enough?** The table above uses all 101 survey features, but the website asks only 14 questions and fills
+the other columns with typical values. We checked the same Random Forest with only the website answers:
+
+| Input | CV PR-AUC | Test recall | Test precision | Test ROC-AUC | Test PR-AUC |
+|---|---|---|---|---|---|
+| All 101 features | 0.50 | 0.82 | 0.30 | 0.69 | 0.40 |
+| Website questions only | 0.46 | 0.77 | 0.30 | 0.69 | 0.42 |
+
+Test ROC-AUC does not change, so the short questionnaire keeps most of the quality. The cost is a lower CV PR-AUC and
+recall just below our 0.80 goal. Reproduce: `python scripts/check_website_inputs.py`.
 
 **Does food matter?** (notebook 09) At-risk share: dry food 28.6%, mixed 22.7%, wet 17.9% (chi-square p < 0.001).
 Dry vs wet food: odds ratio 1.90 (95% CI 1.40-2.60), adjusted for age and sex.
@@ -88,6 +101,8 @@ data/raw/        original datasets (never edited by hand)
 data/processed/  cleaned data, train/test split, converted KZ survey
 notebooks/       analysis, run in order (see below)
 scripts/         prepare_kz_survey.py: converts the Google Forms export
+                 register_model.py: adds the website model to the MLflow registry
+                 check_website_inputs.py: model quality on the 14 website questions
 models/          saved models (.joblib)
 docs/            architecture, result tables (results_*.csv), screenshots
 figures/         all plots, numbered in notebook order
@@ -125,7 +140,8 @@ cd app/web && npm install && npm run build && cd ../..
 # 3. Start the API; it also serves the website
 uvicorn app.api:app --reload
 ```
-`scikit-learn` is fixed at 1.9.0 because the saved models do not open in 1.10. To only see the website,
+`scikit-learn` is fixed at 1.9.0 because the saved models do not open in 1.10, and `mlflow` at 3.19.0 because older versions
+cannot open `mlruns.db`. To only see the website,
 skip step 1: the trained models are already in `models/`.
 
 Open http://localhost:8000 in your browser. API docs: http://localhost:8000/docs.
@@ -181,7 +197,8 @@ The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page foote
 - The training data comes from Australia; Kazakhstan data is used only for validation (77 owners, 9 overweight cats)
 - The survey codebook is not public: answer codes were inferred from the data (see `app/model.py`)
 - Our questionnaire differs from the training survey in a few questions (see `scripts/prepare_kz_survey.py`)
-- The test metrics use the full survey (101 features). The website asks 14 questions and fills the other columns with typical values
+- The website asks 14 questions and fills the other survey columns with typical values; recall on the test set is then 0.77 instead of 0.82
+- The risk score is not a probability: the average score is 44%, while 24% of cats are at risk (a side effect of class weights)
 - The target is the owner's BCS, not a vet's. For the 834 cats that also have a vet rating, the two agree in 91.6% of cases (kappa 0.79)
 - Precision is about 0.30: roughly 7 of 10 cats marked "at risk" are not overweight. The app is a screening tool, not a diagnosis
 - The survey shows associations, not causes: the what-if mode shows how the model's score changes, not a guaranteed effect
@@ -191,11 +208,17 @@ The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page foote
 ## Team
 ### Dzhadrinova Diana
 - Created the GitHub repository and the project structure
-- Stratified 80/20 train/test split by `at_risk` and diet type on `survey_clean.csv`, with shared CV folds (notebook 03)
-- Random Forest and XGBoost models with SHAP (notebook 04); this Random Forest is the model used on the website
-- Mobile version: installable phone app (PWA), phone tab bar, Back button support, Render configuration
+- Survey analysis and cleaning (notebook 01): missing values, typos, abandoned questionnaires, target definition,
+  owner vs vet BCS agreement and the target leakage check
+- Kazakhstan food database (notebook 02): 36 products, kcal and nutrient shares, food features for set B
+- Stratified 80/20 train/test split by `at_risk` and diet type, with shared CV folds used by all six models (notebook 03)
+- Random Forest and XGBoost (notebook 04): preprocessing pipeline, GridSearch by PR-AUC on feature sets A and B,
+  decision threshold for recall of at least 0.80, bootstrap 95% confidence intervals
+- SHAP explanation of the best model; this Random Forest is the model used on the website
+- Mobile version (PWA): installable app with its own icon, offline start, phone tab bar, Back button support
+- Render configuration for public HTTPS deployment
+- System architecture: both diagrams, API and data flow description, production plan (`docs/ARCHITECTURE.md`)
 - Report and presentation
-- Architecture diagrams and description
 
 ### Mamedova Mariya
 - SVM and MLP models (notebook 06) and the comparison chart of all six models
@@ -215,4 +238,4 @@ The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page foote
 - Design of both versions in one palette, adapted to phone screens
 - Logistic Regression (notebook 05) and CatBoost (notebook 07), with confusion matrices, coefficients and SHAP
 
-Machine Learning System Design: final project, KBTU, 2026
+Machine Learning: final project, KBTU, fall 2026
