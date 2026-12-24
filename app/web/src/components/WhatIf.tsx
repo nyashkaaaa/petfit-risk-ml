@@ -59,7 +59,7 @@ export default function WhatIf({ answers, base }: { answers: Answers; base: Pred
 
   if (options.length === 0) {
     return (
-      <section className="mt-20">
+      <section className="mt-20" id="whatif">
         <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">{W.title}</h2>
         <p className="mt-3 text-ink-2 max-w-2xl">{W.none}</p>
       </section>

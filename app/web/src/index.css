@@ -37,6 +37,13 @@
     font-family: var(--font-sans);
     font-feature-settings: "ss01";
   }
+  body {
+    padding-top: env(safe-area-inset-top);
+    -webkit-tap-highlight-color: transparent;
+  }
+  section[id] {
+    scroll-margin-top: calc(1.5rem + env(safe-area-inset-top));
+  }
   ::selection {
     background: var(--color-risk-soft);
   }
@@ -49,4 +56,14 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* iOS zooms the page when a focused field has text smaller than 16px. */
+@media (max-width: 1023px) and (pointer: coarse) {
+  input {
+    font-size: max(1rem, 16px);
+  }
+  input[type="number"] {
+    font-size: 1.5rem;
+  }
 }

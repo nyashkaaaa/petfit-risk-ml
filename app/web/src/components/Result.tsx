@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { api, type Answers, type Prediction } from "../api";
 import { useLang } from "../i18n";
+import BottomNav from "./BottomNav";
 import Cat from "./Cat";
 import FactorBars from "./FactorBars";
 import Loading from "./Loading";
@@ -9,7 +10,7 @@ import Plan from "./Plan";
 import PortionPlanner from "./PortionPlanner";
 import RiskGauge, { LEVEL_TEXT } from "./RiskGauge";
 import Schedule from "./Schedule";
-import { Card, EASE } from "./ui";
+import { Button, Card, EASE } from "./ui";
 import WhatIf, { chubOf } from "./WhatIf";
 
 const MIN_LOADING_MS = 1800; // long enough to see the cat on the scales
@@ -26,22 +27,29 @@ export default function Result({ answers }: { answers: Answers }) {
   const [pred, setPred] = useState<Prediction | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    setError(null);
     const wait = new Promise((r) => window.setTimeout(r, MIN_LOADING_MS));
     Promise.all([api.predict(answers), wait])
       .then(([p]) => setPred(p))
       .catch((e: Error) => setError(e.message));
-  }, [answers]);
+  }, [answers, attempt]);
 
   if (error) {
+    const offline = !navigator.onLine;
     return (
       <div className="mx-auto max-w-xl px-5 py-24 text-center">
         <Cat mood="scared" chub={0.3} size={160} className="mx-auto" label="PetFit cat" />
-        <h2 className="mt-6 text-2xl font-semibold">{R.error}</h2>
+        <h2 className="mt-6 text-2xl font-semibold">{offline ? t.offline.title : R.error}</h2>
         <p className="mt-3 text-ink-2">
-          {R.errorHint} <code className="px-1.5 py-0.5 rounded bg-sand text-ink">uvicorn app.api:app</code> {R.errorHint2}
+          {offline ? t.offline.text : (
+            <>{R.errorHint} <code className="px-1.5 py-0.5 rounded bg-sand text-ink">uvicorn app.api:app</code> {R.errorHint2}</>
+          )}
         </p>
-        <p className="mt-4 text-xs text-ink-3">{error}</p>
+        <Button onClick={() => setAttempt((n) => n + 1)} className="mt-6">{t.retry}</Button>
+        {!offline && <p className="mt-4 text-xs text-ink-3">{error}</p>}
       </div>
     );
   }
@@ -53,7 +61,7 @@ export default function Result({ answers }: { answers: Answers }) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 pb-10">
-      <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
+      <section id="risk" className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
         <div>
           {answers.cat_name && <p className="mb-3 text-sm font-medium text-ink-2">{R.forCat(answers.cat_name)}</p>}
           <motion.span
@@ -75,7 +83,7 @@ export default function Result({ answers }: { answers: Answers }) {
           className="hidden md:block">
           <Cat chub={chubOf(pred.probability)} mood={level === "low" ? "happy" : level === "medium" ? "idle" : "scared"} size={170} label="PetFit cat" />
         </motion.div>
-      </div>
+      </section>
 
       <div className="mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5">
         <Card className="p-7 sm:p-8 flex flex-col justify-center">
@@ -106,6 +114,7 @@ export default function Result({ answers }: { answers: Answers }) {
       <p className={`mt-16 text-xs text-ink-3`}>
         {R.model(pred.model_version, Math.round(pred.threshold * 100))} <span className={LEVEL_TEXT[level]}>·</span> {R.levelScale}
       </p>
+      <BottomNav />
     </div>
   );
 }

@@ -1,0 +1,8 @@
+# Render Blueprint: the website, API and model on one public HTTPS address.
+# render.com -> New -> Blueprint -> choose this repository.
+services:
+  - type: web
+    name: petfit
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health

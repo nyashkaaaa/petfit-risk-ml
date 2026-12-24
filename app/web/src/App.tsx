@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Answers } from "./api";
 import Intro from "./components/Intro";
@@ -43,10 +43,27 @@ function LangSwitch() {
 export default function App() {
   const { t } = useLang();
   const [view, setView] = useState<View>({ name: "intro" });
+  const answers = useRef<Answers | null>(null); // kept so that Back from the result opens the filled questionnaire
   const go = (v: View) => {
+    answers.current = v.name === "result" ? v.answers : null;
+    window.history.pushState({ view: v.name, step: 0 }, "");
     setView(v);
     window.scrollTo({ top: 0 });
   };
+
+  // The phone's Back button moves between the screens instead of closing the app.
+  useEffect(() => {
+    window.history.replaceState({ view: "intro" }, "");
+    const onPop = (e: PopStateEvent) => {
+      const name = e.state?.view;
+      if (name === "survey") setView((v) => (v.name === "survey" ? v : { name: "survey" }));
+      else if (name === "result" && answers.current) setView({ name: "result", answers: answers.current });
+      else setView({ name: "intro" });
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -71,7 +88,7 @@ export default function App() {
         <AnimatePresence mode="wait">
           <motion.div key={view.name} {...page}>
             {view.name === "intro" && <Intro onStart={() => go({ name: "survey" })} />}
-            {view.name === "survey" && <Survey onDone={(answers) => go({ name: "result", answers })} />}
+            {view.name === "survey" && <Survey initial={answers.current} onDone={(answers) => go({ name: "result", answers })} />}
             {view.name === "result" && (
               <CatColorContext.Provider value={view.answers.cat_color ?? "black"}>
                 <Result answers={view.answers} />
@@ -81,7 +98,7 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-5 sm:px-8 py-10 text-sm text-ink-3 flex flex-col sm:flex-row gap-2 justify-between">
+      <footer className={`mx-auto w-full max-w-6xl px-5 sm:px-8 py-10 text-sm text-ink-3 flex flex-col sm:flex-row gap-2 justify-between ${view.name === "result" ? "max-lg:pb-28" : ""}`}>
         <span>{t.footer.left}</span>
         <span>{t.footer.right}</span>
       </footer>

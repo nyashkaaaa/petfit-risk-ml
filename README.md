@@ -64,6 +64,9 @@ grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, R
 - **Animated cat.** An SVG cat reacts to the answers in the questionnaire, stands on the scales while the model
   is running and gets slimmer in the what-if mode.
 - **RU / EN switch** in the header.
+- **Mobile app (PWA).** The website installs on a phone from the browser and opens full screen with its own icon.
+  On phones the result page has a tab bar, and the Back button moves between questionnaire steps.
+  The app opens without internet; predictions need the server, because the model runs there.
 
 ## Architecture
 ![Architecture](docs/architecture.png)
@@ -120,6 +123,14 @@ docker compose up --build        # first build takes a few minutes
 Open http://localhost:8000. Stop with Ctrl+C, remove with `docker compose down`.
 The image contains `app/`, the built website, `models/best_rf_xgb.joblib` and `data/processed/`
 (see `Dockerfile`; API dependencies in `requirements-api.txt`).
+
+### Mobile app on a phone
+Installing needs a public HTTPS address (`localhost` works only on the same computer).
+1. render.com → New → Blueprint → choose this repository (`render.yaml` describes the service).
+2. Open the given address on the phone.
+3. Android (Chrome): menu ⋮ → Install app. iPhone (Safari): Share → Add to Home Screen.
+
+A free Render service sleeps after 15 minutes without visitors, so open it a few minutes before a demo.
 
 ### MLflow: experiment tracking and model registry
 - Notebooks 04-07 log every model run (parameters and CV/test metrics) to `mlruns.db` in the repo root.

@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "PetFit: риск ожирения у кошки",
+  "short_name": "PetFit",
+  "description": "Оценка риска ожирения у кошки, план на неделю и дневная порция корма.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdf8f0",
+  "theme_color": "#fdf8f0",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

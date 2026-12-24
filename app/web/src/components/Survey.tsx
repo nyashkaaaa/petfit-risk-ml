@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Answers, CatColor, Freq } from "../api";
 import { CatColorContext, PALETTE } from "../catColor";
@@ -89,11 +89,11 @@ function react(key: keyof Answers | null, d: Draft, t: ReturnType<typeof useLang
   }
 }
 
-export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
+export default function Survey({ initial, onDone }: { initial: Answers | null; onDone: (a: Answers) => void }) {
   const { t } = useLang();
   const S = t.survey;
-  const [draft, setDraft] = useState<Draft>(DEFAULTS);
-  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState<Draft>(initial ?? DEFAULTS);
+  const [step, setStep] = useState<number>(() => (initial ? (window.history.state?.step ?? 0) : 0));
   const [dir, setDir] = useState(1);
   const [lastKey, setLastKey] = useState<keyof Answers | null>(null);
   const [bump, setBump] = useState(0); // every answer makes a scared cat jump again
@@ -245,11 +245,26 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
   const [line, mood] = react(lastKey, draft, t);
   const chub = chubFromDraft(draft);
 
-  const move = (delta: number) => {
-    setDir(delta);
-    setStep((s) => s + delta);
+  const next = () => {
+    window.history.pushState({ view: "survey", step: step + 1 }, "");
+    setDir(1);
+    setStep(step + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Every step is a history entry, so the phone's Back button returns to the previous step.
+  const firstIncomplete = STEPS.findIndex((s) => s.questions.some((q) => draft[q.key] === undefined));
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (e.state?.view !== "survey") return;
+      const to = Math.min(e.state.step ?? 0, firstIncomplete < 0 ? STEPS.length - 1 : firstIncomplete);
+      setDir(to < step ? -1 : 1);
+      setStep(to);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [step, firstIncomplete, STEPS.length]);
 
   return (
     <CatColorContext.Provider value={draft.cat_color ?? "black"}>
@@ -304,10 +319,10 @@ export default function Survey({ onDone }: { onDone: (a: Answers) => void }) {
         </AnimatePresence>
 
         <div className="mt-14 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => move(-1)} className={step === 0 ? "invisible" : ""}>
+          <Button variant="ghost" onClick={() => window.history.back()} className={step === 0 ? "invisible" : ""}>
             <Icon name="left" /> {S.back}
           </Button>
-          <Button disabled={!complete} onClick={() => (last ? onDone({ ...draft, cat_name: (draft.cat_name ?? "").trim() } as Answers) : move(1))}>
+          <Button disabled={!complete} onClick={() => (last ? onDone({ ...draft, cat_name: (draft.cat_name ?? "").trim() } as Answers) : next())}>
             {last ? S.finish : S.next} <Icon name="right" />
           </Button>
         </div>
