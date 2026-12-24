@@ -18,6 +18,9 @@ const plural = (n: number, one: string, few: string, many: string) => {
 
 const ru = {
   locale: "ru-RU",
+  nav: { label: "Разделы результата", risk: "Риск", whatif: "Что если", plan: "План", schedule: "График", portion: "Порция" },
+  offline: { title: "Нет интернета", text: "Модель работает на сервере. Подключитесь к сети и попробуйте ещё раз." },
+  retry: "Повторить",
   header: { home: "На главную", start: "Пройти тест", again: "Пройти заново", lang: "Язык сайта" },
   footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Не заменяет консультацию ветеринара" },
   common: { less: "меньше", more: "больше", years: "лет", kg: "кг", g: "г", kcal: "ккал", min: "мин" },
@@ -211,7 +214,7 @@ const ru = {
     reset: "Сбросить",
     levelChange: (a: string, b: string) => `Уровень: ${a} → ${b}`,
     points: (d: number) => `${d > 0 ? "+" : "−"}${Math.abs(d)} п.п.`,
-    catSays: { better: "Чувствую себя легче!", same: "Попробуйте включить что-нибудь справа", worse: "Хм, так стало хуже" },
+    catSays: { better: "Чувствую себя легче!", same: "Попробуйте включить что-нибудь из списка", worse: "Хм, так стало хуже" },
     changes: {
       begs: "Кормить строго по расписанию, чтобы кошка меньше выпрашивала",
       gives_in: "Не давать еду в ответ на просьбу, а играть или гладить",
@@ -326,6 +329,9 @@ type Dict = typeof ru;
 
 const en: Dict = {
   locale: "en-GB",
+  nav: { label: "Result sections", risk: "Risk", whatif: "What if", plan: "Plan", schedule: "Schedule", portion: "Portion" },
+  offline: { title: "No internet connection", text: "The model runs on the server. Connect to the network and try again." },
+  retry: "Try again",
   header: { home: "Home", start: "Take the test", again: "Start again", lang: "Site language" },
   footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Not a replacement for a vet visit" },
   common: { less: "less", more: "more", years: "y", kg: "kg", g: "g", kcal: "kcal", min: "min" },
@@ -623,6 +629,9 @@ const en: Dict = {
 /** Kazakh. Kazakh has no grammatical gender, so the texts do not depend on the cat's sex. */
 const kk: Dict = {
   locale: "kk-KZ",
+  nav: { label: "Нәтиже бөлімдері", risk: "Қауіп", whatif: "Егер де", plan: "Жоспар", schedule: "Кесте", portion: "Порция" },
+  offline: { title: "Интернет жоқ", text: "Модель серверде жұмыс істейді. Желіге қосылып, қайталап көріңіз." },
+  retry: "Қайталау",
   header: { home: "Басты бет", start: "Тестті бастау", again: "Қайта өту", lang: "Сайт тілі" },
   footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Ветеринар кеңесін алмастырмайды" },
   common: { less: "азайту", more: "көбейту", years: "жас", kg: "кг", g: "г", kcal: "ккал", min: "мин" },
@@ -806,7 +815,7 @@ const kk: Dict = {
     reset: "Тазарту",
     levelChange: (a, b) => `Деңгей: ${a} → ${b}`,
     points: (d) => `${d > 0 ? "+" : "−"}${Math.abs(d)} п.т.`,
-    catSays: { better: "Өзімді жеңіл сезінемін!", same: "Оң жақтағы бір нәрсені қосып көріңіз", worse: "Хм, былай нашарлады" },
+    catSays: { better: "Өзімді жеңіл сезінемін!", same: "Тізімнен бірдеңені қосып көріңіз", worse: "Хм, былай нашарлады" },
     changes: {
       begs: "Мысық азырақ сұрауы үшін қатаң кесте бойынша тамақтандыру",
       gives_in: "Сұрағанда тамақ емес, ойын немесе еркелету беру",

@@ -21,5 +21,6 @@ COPY --from=web /web/dist app/web/dist
 COPY models/best_rf_xgb.joblib models/
 COPY data/processed/ data/processed/
 EXPOSE 8000
-HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"
-CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
+# Hosting services (Render) pass their own port in $PORT; locally it is 8000.
+HEALTHCHECK CMD python -c "import os, urllib.request; urllib.request.urlopen('http://localhost:' + os.environ.get('PORT', '8000') + '/api/health')"
+CMD ["sh", "-c", "exec uvicorn app.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
