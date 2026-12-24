@@ -8,6 +8,8 @@ Run in two terminals:
 from __future__ import annotations
 
 import os
+import uuid
+from datetime import datetime
 
 import altair as alt
 import pandas as pd
@@ -21,9 +23,9 @@ st.set_page_config(page_title="PetFit: риск ожирения у кошки",
 
 
 # ---------- API ----------
-def call(path: str, body: dict | None = None):
+def call(path: str, body: dict | None = None, method: str | None = None):
     try:
-        r = requests.post(f"{API}{path}", json=body, timeout=10) if body is not None else requests.get(f"{API}{path}", timeout=10)
+        r = requests.request(method or ("GET" if body is None else "POST"), f"{API}{path}", json=body, timeout=10)
         r.raise_for_status()
         return r.json()
     except requests.RequestException as e:
@@ -196,9 +198,34 @@ if food:
     st.markdown("**Расписание кормушки**")
     st.dataframe(pd.DataFrame(portion["meals"]).rename(columns={"time": "Время", "grams": "Граммы"}),
                  hide_index=True, width="stretch")
-    if st.button("Отправить в кормушку", type="primary"):
-        res = call("/api/feeder", dict(food_id=food["food_id"], meals=portion["meals"]))
-        st.success(f"Расписание сохранено на устройстве: {res['device']}")
-        st.caption(res["log"][0])
+    if food["form"] == "wet":
+        st.info("Кормушка с бункером работает только с сухим кормом. Влажный давайте вручную по этому расписанию.")
+    else:
+        feeder = f"/api/feeder/{st.session_state.setdefault('feeder_id', uuid.uuid4().hex[:8])}"
+        b1, b2, b3 = st.columns(3)
+        if b1.button("Отправить в кормушку", type="primary", width="stretch"):
+            offset = round(datetime.now().astimezone().utcoffset().total_seconds() / 60)
+            call(f"{feeder}/schedule", dict(food_id=food["food_id"], meals=portion["meals"], utc_offset_min=offset), "PUT")
+        if b2.button("Выдать следующую сейчас", width="stretch"):
+            call(f"{feeder}/command", dict(type="feed_now"))
+        if b3.button("Засыпать корм", width="stretch"):
+            call(f"{feeder}/command", dict(type="refill"))
+        state = call(feeder)
+        if state["schedule"]:
+            device = state["device"]
+            daily = sum(m["grams"] for m in state["schedule"]["meals"])
+            if state["schedule"]["food_id"] != food["food_id"] or state["schedule"]["meals"] != portion["meals"]:
+                st.warning("Порция изменилась, в кормушке ещё старое расписание.")
+            d1, d2, d3 = st.columns(3)
+            d1.metric("Корм в бункере", f"{device['hopper_g']:.0f} г")
+            d2.metric("Выдано сегодня", f"{device['given_today_g']:.1f} / {daily:.1f} г")
+            d3.metric("Следующая порция", device["next_meal"]["at"][11:16] if device["next_meal"] else "–")
+            if device["low"]:
+                st.warning("Корм заканчивается, пора засыпать.")
+            names = {"schedule": "получено расписание", "dispensed": "выдано", "refill": "бункер заполнен",
+                     "low": "корма мало, осталось", "empty": "бункер пуст", "limit": "отказ, дневная норма уже выдана:"}
+            for e in state["events"][:5]:
+                grams = f" {e['grams']:g} г" if e["type"] in ("dispensed", "low", "limit") else ""
+                st.caption(f"{e['at'][11:16]} · {names[e['type']]}{grams}")
 
 st.caption(f"Модель: {pred['model_version']}. Не заменяет консультацию ветеринара.")

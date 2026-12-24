@@ -13,7 +13,7 @@ the saved model `models/best_rf_xgb.joblib` and the tables in `data/processed/`.
 | ML | Cleaning, shared split, training, SHAP, validation; runs logged in MLflow | `notebooks/`, `models/`, `mlruns.db` |
 | Serving | FastAPI: risk, explanation, portion, feeder simulation; also serves the built website | `app/*.py`, `Dockerfile` |
 | Client | React website, installable on a phone (PWA); Streamlit version for comparison | `app/web/`, `app/streamlit_app.py` |
-| Device | Smart feeder: **planned**, simulated in the API today | `/api/feeder` in `app/api.py` |
+| Device | Smart feeder, **simulated**: built into the API or run as a separate program; a physical one is planned | `app/feeder.py`, `app/feeder_sim.py` |
 
 ## Data flow: input, processing, model, output
 ![Data flow](data_flow.png)
@@ -59,8 +59,11 @@ sequenceDiagram
     Web->>API: POST /api/portion (weight, food, at risk)
     API-->>Web: kcal, grams, meals
     Owner->>Web: Send to the feeder
-    Web->>API: POST /api/feeder
-    API-->>Web: schedule accepted (simulation)
+    Web->>API: PUT /api/feeder/{id}/schedule
+    Feeder->>API: GET /api/feeder/{id}/schedule
+    Feeder->>API: POST /api/feeder/{id}/events (meal given, food left)
+    Web->>API: GET /api/feeder/{id}
+    API-->>Web: feeder status and log
 ```
 
 ## API
@@ -70,7 +73,9 @@ sequenceDiagram
 | `POST /api/predict` | Risk score, level and reasons |
 | `GET /api/foods` | 36 products from the Kazakhstan database |
 | `POST /api/portion` | Daily kcal, grams and meal times |
-| `POST /api/feeder`, `GET /api/feeder` | Send and read the simulated feeder schedule |
+| `PUT /api/feeder/{id}/schedule`, `POST /api/feeder/{id}/command` | Website: new schedule, "feed now", "refill" |
+| `GET /api/feeder/{id}` | Website: feeder status and log |
+| `GET /api/feeder/{id}/schedule`, `POST /api/feeder/{id}/events` | Device: takes the schedule, sends its state and events |
 
 Interactive documentation: `/docs` on the running server.
 
@@ -88,9 +93,10 @@ Interactive documentation: `/docs` on the running server.
 - The API does not write questionnaire answers to disk or to a database.
 
 **Needed for real users (not built)**
-1. **Database** for feeder schedules. They are now kept in memory, shared by all visitors and lost after a restart.
+1. **Database** for feeder schedules. They are now kept in memory (separately for every browser) and lost after a restart.
 2. **Accounts and a device key**, so that a feeder receives only its owner's schedule.
-3. **Feeder protocol.** The device downloads the schedule over Wi-Fi, keeps a local copy in case of no internet and reports each meal.
+3. **Physical feeder.** The protocol works with the simulated device: it downloads the schedule, keeps a local copy in case of
+   no internet and reports each meal. A real device has to be built or connected to it.
 4. **Monitoring.** With the owner's consent, store anonymous answers and scores, and compare them with the training data.
 5. **Retraining.** Collect Kazakhstan answers with a vet's BCS, rerun notebooks 03 to 08, register the new version, and move
    the "champion" alias only if CV PR-AUC and recall do not get worse. Rolling back means moving the alias back.
