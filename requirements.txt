@@ -1,6 +1,6 @@
 pandas
 numpy
-scikit-learn
+scikit-learn==1.9.0  # the saved models do not open in 1.10
 xgboost
 catboost
 imbalanced-learn
@@ -17,3 +17,4 @@ requests
 streamlit
 jupyter
 statsmodels
+openpyxl  # reads the .xlsx questionnaire

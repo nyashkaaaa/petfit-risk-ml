@@ -17,6 +17,7 @@ and turns the prediction into practical feeding decisions.
 | `data/raw/kz_cat_food_products.csv` | 36 cat foods sold in Kazakhstan, 10 brands: kcal, protein, fat, carbs per 100 g |
 | `data/raw/kz_owner_survey_raw.xlsx` | Our own questionnaire: 77 cat owners in Kazakhstan (external validation) |
 
+After removing 46 abandoned questionnaires, 1,344 cats are used for modelling (1,075 train, 269 test).
 Processed versions are in `data/processed/` (made by notebooks 01-03 and `scripts/prepare_kz_survey.py`).
 
 ## Method
@@ -24,8 +25,9 @@ Processed versions are in `data/processed/` (made by notebooks 01-03 and `script
 2. Target: owner BCS 4–5 = "at risk"; stratified 80/20 train/test split
 3. Two feature sets: **A**, survey only; **B**, survey + food features (kcal/100 g, carb share, dry share)
 4. Models: Logistic Regression, Random Forest, XGBoost, SVM, MLP, CatBoost
-   (shared 5-fold CV, GridSearch by PR-AUC, class weights / SMOTE inside the folds)
-5. Main metric: recall on at-risk cats, plus ROC-AUC, PR-AUC, F1
+   (shared 5-fold CV, GridSearch by PR-AUC, class weights; SMOTE inside the folds is compared for SVM and MLP)
+5. The model is chosen by CV PR-AUC, then the threshold is set so that recall on at-risk cats is at least 0.80
+   on the training folds; ROC-AUC, PR-AUC and F1 are also reported
 6. SHAP explains which habits push a cat toward "at risk"
 7. External validation on the Kazakhstan survey
 
@@ -48,7 +50,7 @@ because its CV score varies less across folds. Full table: `docs/results_all_mod
 Dry vs wet food: odds ratio 1.90 (95% CI 1.40-2.60), adjusted for age and sex.
 
 **External validation** (notebook 08, 77 owners in Kazakhstan, 9 overweight cats): the share of overweight cats
-grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, ROC-AUC 0.62. A pilot check only.
+grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, precision 0.14, ROC-AUC 0.62. A pilot check only: with 9 overweight cats these numbers are very uncertain.
 
 ## Website features
 - **Trained model in the API.** `app/model.py` loads `models/best_rf_xgb.joblib` (Random Forest, set B),
@@ -63,7 +65,7 @@ grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, R
   exported as an `.ics` file for the phone calendar with reminders 10 minutes before.
 - **Animated cat.** An SVG cat reacts to the answers in the questionnaire, stands on the scales while the model
   is running and gets slimmer in the what-if mode.
-- **RU / EN switch** in the header.
+- **RU / KZ / EN switch** in the header, plus the cat's name and fur colour (used only by the website, not by the model).
 - **Mobile app (PWA).** The website installs on a phone from the browser and opens full screen with its own icon.
   On phones the result page has a tab bar, and the Back button moves between questionnaire steps.
   The app opens without internet; predictions need the server, because the model runs there.
@@ -71,8 +73,14 @@ grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, R
 ## Architecture
 ![Architecture](docs/architecture.png)
 
-Owner questionnaire (React + Motion) → FastAPI `POST /predict` → model + SHAP →
-daily portion from the food's kcal → result page → simulated smart feeder
+Notebooks train the model offline. One Docker container serves the saved model, the portion calculator, the
+simulated feeder and the website. The smart feeder device is planned.
+
+How one request becomes a decision:
+
+![Data flow](docs/data_flow.png)
+
+Components, API, risk levels and the production plan are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Project structure
 ```
@@ -81,7 +89,7 @@ data/processed/  cleaned data, train/test split, converted KZ survey
 notebooks/       analysis, run in order (see below)
 scripts/         prepare_kz_survey.py: converts the Google Forms export
 models/          saved models (.joblib)
-docs/            result tables (results_*.csv)
+docs/            architecture, result tables (results_*.csv), screenshots
 figures/         all plots, numbered in notebook order
 app/             API (FastAPI), website (React), Streamlit version, feeder simulation
 ```
@@ -99,20 +107,27 @@ app/             API (FastAPI), website (React), Streamlit version, feeder simul
 | 09_food_effect | Chi-square and logistic regression: does dry food raise the risk? |
 
 ## How to run
+Needs Python 3.11 or newer (tested on 3.13) and Node.js 20+ for the website.
 ```bash
 git clone https://github.com/nyashkaaaa/petfit-risk-ml
 cd petfit-risk-ml
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 # 1. Reproduce the analysis: run notebooks 01 to 09 in order (from the notebooks/ folder)
+#    If Jupyter asks for a kernel, choose Python 3 from the environment above
 #    The Kazakhstan survey is converted with: python scripts/prepare_kz_survey.py
 
-# 2. Build the website once (needs Node.js 20+)
+# 2. Build the website once
 cd app/web && npm install && npm run build && cd ../..
 
 # 3. Start the API; it also serves the website
 uvicorn app.api:app --reload
 ```
+`scikit-learn` is fixed at 1.9.0 because the saved models do not open in 1.10. To only see the website,
+skip step 1: the trained models are already in `models/`.
+
 Open http://localhost:8000 in your browser. API docs: http://localhost:8000/docs.
 
 ### Run with Docker
@@ -166,15 +181,38 @@ The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page foote
 - The training data comes from Australia; Kazakhstan data is used only for validation (77 owners, 9 overweight cats)
 - The survey codebook is not public: answer codes were inferred from the data (see `app/model.py`)
 - Our questionnaire differs from the training survey in a few questions (see `scripts/prepare_kz_survey.py`)
-- BCS is rated by owners, not by vets
+- The test metrics use the full survey (101 features). The website asks 14 questions and fills the other columns with typical values
+- The target is the owner's BCS, not a vet's. For the 834 cats that also have a vet rating, the two agree in 91.6% of cases (kappa 0.79)
+- Precision is about 0.30: roughly 7 of 10 cats marked "at risk" are not overweight. The app is a screening tool, not a diagnosis
+- The survey shows associations, not causes: the what-if mode shows how the model's score changes, not a guaranteed effect
 - Portion sizes are approximate and should be agreed with a vet
 - The feeder is a simulation, not a physical device
 
 ## Team
-| Member | Role |
-|---|---|
-| Mamedova Mariya | Data cleaning, modelling, SHAP, validation |
-| Makhanbetzhan Zhandos | Website, API, feeder simulation, GitHub |
-| Dzhadrinova Diana | Report, presentation, related work |
+### Dzhadrinova Diana
+- Created the GitHub repository and the project structure
+- Stratified 80/20 train/test split by `at_risk` and diet type on `survey_clean.csv`, with shared CV folds (notebook 03)
+- Random Forest and XGBoost models with SHAP (notebook 04); this Random Forest is the model used on the website
+- Mobile version: installable phone app (PWA), phone tab bar, Back button support, Render configuration
+- Report and presentation
+- Architecture diagrams and description
+
+### Mamedova Mariya
+- SVM and MLP models (notebook 06) and the comparison chart of all six models
+- Conversion of the Kazakhstan questionnaire to the model format and external validation (notebook 08)
+- Analysis of how food type affects obesity risk (notebook 09)
+- MLflow tracking for all models, registration of the final model, Docker packaging
+- Connected the trained Random Forest to the website; added risk levels and the what-if mode
+- 7-day plan, care schedule with calendar reminders, lower-carb food suggestions from the Kazakhstan database
+- Animated cat, RU / EN / KZ languages, cat name and fur colour
+- Code review and fixes, README updates
+
+### Makhanbetzhan Zhandos
+- FastAPI backend: risk, portion, food list and feeder
+- React website: start page, 4-step questionnaire, result page with the risk scale, factor chart and advice
+- Daily portion in grams for the 36 Kazakhstan foods
+- Streamlit version on the same API
+- Design of both versions in one palette, adapted to phone screens
+- Logistic Regression (notebook 05) and CatBoost (notebook 07), with confusion matrices, coefficients and SHAP
 
 Machine Learning System Design: final project, KBTU, 2026
