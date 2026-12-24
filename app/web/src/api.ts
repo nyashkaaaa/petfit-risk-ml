@@ -70,16 +70,37 @@ export interface Portion {
   meals: Meal[];
 }
 
-export interface FeederState {
-  status: string;
-  device: string;
-  schedule: { food: string; meals: Meal[]; total_g: number };
-  log: string[];
+export interface FeederEvent {
+  uid: string;
+  type: "schedule" | "dispensed" | "refill" | "low" | "empty" | "limit";
+  /** Owner's local time, ISO without a time zone. */
+  at: string;
+  grams: number | null;
+  count: number | null;
 }
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
+export interface FeederState {
+  id: string;
+  /** true: the device runs inside the API; false: a separate program (app/feeder_sim.py) is connected. */
+  builtin: boolean;
+  online: boolean;
+  /** The device has confirmed the latest schedule. */
+  synced: boolean;
+  pending_commands: number;
+  schedule: { version: string; food_id: string; food: string; meals: Meal[] } | null;
+  device: {
+    hopper_g: number;
+    capacity_g: number;
+    given_today_g: number;
+    next_meal: { at: string; grams: number } | null;
+    low: boolean;
+  } | null;
+  events: FeederEvent[];
+}
+
+async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -98,7 +119,10 @@ export const api = {
     food_id: string;
     meals: number;
   }) => call<Portion>("/portion", body),
-  feeder: (food_id: string, meals: Meal[]) => call<FeederState>("/feeder", { food_id, meals }),
+  feeder: (id: string) => call<FeederState>(`/feeder/${id}`),
+  feederSchedule: (id: string, food_id: string, meals: Meal[]) =>
+    call<FeederState>(`/feeder/${id}/schedule`, { food_id, meals, utc_offset_min: -new Date().getTimezoneOffset() }, "PUT"),
+  feederCommand: (id: string, type: "feed_now" | "refill") => call<FeederState>(`/feeder/${id}/command`, { type }),
 };
 
 /** Product name in the site language (the food database has Russian and English names). */

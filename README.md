@@ -79,6 +79,8 @@ grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, p
 - **Animated cat.** An SVG cat reacts to the answers in the questionnaire, stands on the scales while the model
   is running and gets slimmer in the what-if mode.
 - **RU / KZ / EN switch** in the header, plus the cat's name and fur colour (used only by the website, not by the model).
+- **Smart feeder (simulation).** Gives meals by the owner's local time, tracks the food in the hopper, warns when it is
+  low and never gives more than the daily norm: "give the next meal now" moves a meal, it does not add one.
 - **Mobile app (PWA).** The website installs on a phone from the browser and opens full screen with its own icon.
   On phones the result page has a tab bar, and the Back button moves between questionnaire steps.
   The app opens without internet; predictions need the server, because the model runs there.
@@ -87,7 +89,7 @@ grows with the model's risk level (8% low, 12% medium, 17% high); recall 0.78, p
 ![Architecture](docs/architecture.png)
 
 Notebooks train the model offline. One Docker container serves the saved model, the portion calculator, the
-simulated feeder and the website. The smart feeder device is planned.
+simulated feeder and the website. The feeder can also run as a separate program; a physical device is planned.
 
 How one request becomes a decision:
 
@@ -106,7 +108,8 @@ scripts/         prepare_kz_survey.py: converts the Google Forms export
 models/          saved models (.joblib)
 docs/            architecture, result tables (results_*.csv), screenshots
 figures/         all plots, numbered in notebook order
-app/             API (FastAPI), website (React), Streamlit version, feeder simulation
+app/             API (FastAPI), website (React), Streamlit version, feeder simulation (feeder.py, feeder_sim.py)
+tests/           feeder tests
 ```
 
 | Notebook | What it does |
@@ -176,6 +179,21 @@ A free Render service sleeps after 15 minutes without visitors, so open it a few
   `PETFIT_MODEL_URI=models:/petfit-risk@champion uvicorn app.api:app` (PowerShell: `$env:PETFIT_MODEL_URI="models:/petfit-risk@champion"`).
   The Docker image uses the file `models/best_rf_xgb.joblib`, the same model as the champion version.
 
+### Smart feeder as a separate device
+The website has a built-in simulated feeder. To show a real device exchange, run the feeder as its own program;
+the page shows the exact command with your feeder id (Portion → Connect a separate device):
+```bash
+python -m app.feeder_sim --id abc123                 # add --speed 3600 for one hour per second, --hopper 100 for low food
+```
+| Request | Who | What |
+|---|---|---|
+| `GET /api/feeder/{id}/schedule` | device, every 2 s | takes the schedule and commands |
+| `POST /api/feeder/{id}/events` | device, every 2 s | sends its state and events (meal given, low food, empty) |
+| `PUT /api/feeder/{id}/schedule`, `POST /api/feeder/{id}/command` | website | new schedule, "feed now", "refill" |
+| `GET /api/feeder/{id}` | website, every 3 s | status shown on the page |
+
+Without a connection the feeder keeps the saved schedule and delivers the events later. Tests: `python -m unittest discover tests`.
+
 A Streamlit version of the same site uses the same API (for comparison):
 `streamlit run app/streamlit_app.py`, then open http://localhost:8501.
 
@@ -203,7 +221,8 @@ The API loads `models/best_rf_xgb.joblib` (Random Forest, set B); the page foote
 - Precision is about 0.30: roughly 7 of 10 cats marked "at risk" are not overweight. The app is a screening tool, not a diagnosis
 - The survey shows associations, not causes: the what-if mode shows how the model's score changes, not a guaranteed effect
 - Portion sizes are approximate and should be agreed with a vet
-- The feeder is a simulation, not a physical device
+- The feeder is a simulation, not a physical device; it is for dry food only, and the state of the built-in
+  feeder is kept in memory (after a server restart the schedule has to be sent again)
 
 ## Team
 ### Dzhadrinova Diana

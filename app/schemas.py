@@ -52,8 +52,8 @@ class PortionRequest(BaseModel):
 
 
 class Meal(BaseModel):
-    time: str
-    grams: float
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    grams: float = Field(ge=0, le=2000)
 
 
 class Portion(BaseModel):
@@ -66,6 +66,44 @@ class Portion(BaseModel):
     meals: list[Meal]
 
 
-class FeederCommand(BaseModel):
+class FeederSchedule(BaseModel):
+    """Schedule sent by the website to a feeder."""
+
     food_id: str
-    meals: list[Meal]
+    meals: list[Meal] = Field(min_length=1, max_length=6)
+    utc_offset_min: int = Field(ge=-720, le=840, default=300, description="owner's time zone; 300 = Kazakhstan")
+
+
+class SavedSchedule(FeederSchedule):
+    version: str = Field(max_length=40)
+    food: str = Field(max_length=200)
+
+
+class FeederCommand(BaseModel):
+    type: Literal["feed_now", "refill"]
+
+
+class FeederEvent(BaseModel):
+    uid: str = Field(max_length=40)
+    type: Literal["schedule", "dispensed", "refill", "low", "empty", "limit"]
+    at: str = Field(max_length=25)  # owner's local time, ISO
+    grams: float | None = None
+    count: int | None = None
+
+
+class NextMeal(BaseModel):
+    at: str = Field(max_length=25)
+    grams: float
+
+
+class FeederReport(BaseModel):
+    """State and new events sent by a device."""
+
+    hopper_g: float = Field(ge=0)
+    capacity_g: float = Field(gt=0)
+    given_today_g: float = Field(ge=0)
+    next_meal: NextMeal | None = None
+    low: bool = False
+    schedule: SavedSchedule | None = None  # the one the device is working by
+    done_commands: list[str] = Field(default=[], max_length=50)
+    events: list[FeederEvent] = Field(default=[], max_length=30)

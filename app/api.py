@@ -6,22 +6,25 @@ If app/web/dist exists (npm run build), the website is served from the same addr
 """
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
+from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .feeder import FeederHub
 from .model import get_model
 from .nutrition import calc_portion, get_food, load_foods
-from .schemas import CatSurvey, FeederCommand, Portion, PortionRequest, Prediction
+from .schemas import CatSurvey, FeederCommand, FeederReport, FeederSchedule, Portion, PortionRequest, Prediction
 
 app = FastAPI(title="PetFit API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["*"], allow_headers=["*"])
 
-# Simulated smart feeder: the schedule lives in memory, there is no real device.
-feeder_state: dict = {"schedule": None, "log": []}
+# Simulated smart feeders (app/feeder.py): state lives in memory, every browser has its own feeder id.
+feeders = FeederHub()
+FeederId = Annotated[str, PathParam(pattern=r"^[a-z0-9-]{4,32}$")]
 
 
 @app.get("/api/health")
@@ -47,23 +50,37 @@ def portion(req: PortionRequest):
         raise HTTPException(404, f"Unknown food_id {req.food_id}")
 
 
-@app.post("/api/feeder")
-def feeder_send(cmd: FeederCommand):
-    food = get_food(cmd.food_id)
+# --- feeder: used by the website ---
+@app.get("/api/feeder/{feeder_id}")
+def feeder_status(feeder_id: FeederId):
+    return feeders.status(feeder_id)
+
+
+@app.put("/api/feeder/{feeder_id}/schedule")
+def feeder_set_schedule(feeder_id: FeederId, body: FeederSchedule):
+    food = get_food(body.food_id)
     if food is None:
-        raise HTTPException(404, f"Unknown food_id {cmd.food_id}")
-    now = datetime.now().strftime("%H:%M:%S")
-    feeder_state["schedule"] = {"food": f'{food["brand"]} · {food["product"]}',
-                                "meals": [m.model_dump() for m in cmd.meals],
-                                "total_g": round(sum(m.grams for m in cmd.meals), 1)}
-    feeder_state["log"].insert(0, f"{now} расписание получено: {len(cmd.meals)} кормлений")
-    feeder_state["log"] = feeder_state["log"][:20]
-    return {"status": "accepted", "device": "PetFit Feeder (симуляция)", **feeder_state}
+        raise HTTPException(404, f"Unknown food_id {body.food_id}")
+    if food["form"] != "dry":
+        raise HTTPException(422, "The feeder has a hopper and works only with dry food")
+    return feeders.set_schedule(feeder_id, {**body.model_dump(), "food": f'{food["brand"]} · {food["product"]}'})
 
 
-@app.get("/api/feeder")
-def feeder_get():
-    return feeder_state
+@app.post("/api/feeder/{feeder_id}/command")
+def feeder_command(feeder_id: FeederId, body: FeederCommand):
+    return feeders.command(feeder_id, body.type)
+
+
+# --- feeder: used by a separate device (app/feeder_sim.py) ---
+@app.get("/api/feeder/{feeder_id}/schedule")
+def feeder_get_schedule(feeder_id: FeederId):
+    return feeders.desired(feeder_id)
+
+
+@app.post("/api/feeder/{feeder_id}/events")
+def feeder_events(feeder_id: FeederId, body: FeederReport):
+    feeders.accept(feeder_id, body.model_dump())
+    return {"status": "ok"}
 
 
 DIST = Path(__file__).resolve().parent / "web" / "dist"
