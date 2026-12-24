@@ -142,13 +142,13 @@ export default function Schedule({ level, answers }: { level: Level; answers: An
 
   const exportIcs = () => {
     const events: Ev[] = play.map((time) => ({
-      title: S.eventPlay, desc: S.eventPlayDesc, minutes: PLAY_MIN, start: firstDate([0, 1, 2, 3, 4, 5, 6], time), rule: "FREQ=DAILY",
+      title: S.eventPlay(answers.cat_name ?? ""), desc: S.eventPlayDesc, minutes: PLAY_MIN, start: firstDate([0, 1, 2, 3, 4, 5, 6], time), rule: "FREQ=DAILY",
     }));
     if (walkOn && walkDays.length)
-      events.push({ title: S.eventWalk, desc: S.eventWalkDesc, minutes: WALK_MIN, start: firstDate(walkDays, walkTime),
+      events.push({ title: S.eventWalk(answers.cat_name ?? ""), desc: S.eventWalkDesc, minutes: WALK_MIN, start: firstDate(walkDays, walkTime),
         rule: `FREQ=WEEKLY;BYDAY=${walkDays.map((d) => BYDAY[d]).join(",")}` });
     if (weighOn && weighDay.length)
-      events.push({ title: S.eventWeigh, desc: S.eventWeighDesc, minutes: WEIGH_MIN, start: firstDate(weighDay, weighTime),
+      events.push({ title: S.eventWeigh(answers.cat_name ?? ""), desc: S.eventWeighDesc, minutes: WEIGH_MIN, start: firstDate(weighDay, weighTime),
         rule: `FREQ=WEEKLY;BYDAY=${BYDAY[weighDay[0]]}` });
     const blob = new Blob([buildIcs(events)], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);

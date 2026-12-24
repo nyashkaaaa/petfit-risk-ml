@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Freq } from "./api";
+import type { CatColor, Freq } from "./api";
 
-/** All text of the site in two languages. `en` must have exactly the same keys as `ru` (TypeScript checks it). */
+/** All text of the site in three languages. `en` and `kk` must have exactly the same keys as `ru` (TypeScript checks it). */
 
-export type Lang = "ru" | "en";
+export type Lang = "ru" | "en" | "kk";
+export type Sex = "male" | "female";
 export type Level = "low" | "medium" | "high";
 
 const plural = (n: number, one: string, few: string, many: string) => {
@@ -52,31 +53,40 @@ const ru = {
     back: "Назад",
     next: "Дальше",
     finish: "Узнать результат",
-    steps: { cat: "О кошке", food: "Кормление", behaviour: "Поведение", owner: "О вас" },
-    q: {
-      age: "Сколько лет кошке?",
-      sex: "Пол",
-      neutered: "Кошка стерилизована?",
-      breed: "Порода",
-      weight: "Сколько весит кошка?",
-      weightNote: "Нужно только для расчёта порции. Модель вес не видит: она оценивает риск по привычкам.",
-      diet: "Чем в основном кормите?",
-      feeding: "Как часто кормите?",
-      treats: "Даёте лакомства?",
-      humanFood: "Даёте еду со своего стола?",
-      begs: "Кошка выпрашивает еду?",
-      givesIn: "Если просит, вы обычно даёте?",
-      play: "Как часто вы играете с кошкой?",
-      outdoor: "Кошка выходит на улицу?",
-      source: "Откуда у вас кошка?",
-      chubby: "Согласны ли вы: «пухлая кошка = счастливая кошка»?",
-      chubbyNote: "1: совсем не согласен, 5: полностью согласен",
+    steps: { cat: "О питомце", food: "Кормление", behaviour: "Поведение", owner: "О вас" },
+    /** Questions in Russian depend on the cat's sex: "кошка стерилизована" / "кот кастрирован". */
+    q: (g: Sex) => {
+      const m = g === "male";
+      return {
+        name: "Как зовут вашего питомца?",
+        namePlaceholder: "Например, Барсик",
+        nameNote: "Необязательно. Имя нужно только для сайта, модель его не видит.",
+        color: "Какого цвета шерсть?",
+        colorNote: "Котик на сайте станет такого же цвета.",
+        age: m ? "Сколько лет коту?" : "Сколько лет кошке?",
+        sex: "Пол",
+        neutered: m ? "Кот кастрирован?" : "Кошка стерилизована?",
+        breed: "Порода",
+        weight: m ? "Сколько весит кот?" : "Сколько весит кошка?",
+        weightNote: "Нужно только для расчёта порции. Модель вес не видит: она оценивает риск по привычкам.",
+        diet: "Чем в основном кормите?",
+        feeding: "Как часто кормите?",
+        treats: "Даёте лакомства?",
+        humanFood: "Даёте еду со своего стола?",
+        begs: m ? "Кот выпрашивает еду?" : "Кошка выпрашивает еду?",
+        givesIn: "Если просит, вы обычно даёте?",
+        play: m ? "Как часто вы играете с котом?" : "Как часто вы играете с кошкой?",
+        outdoor: m ? "Кот выходит на улицу?" : "Кошка выходит на улицу?",
+        source: m ? "Откуда у вас кот?" : "Откуда у вас кошка?",
+        chubby: m ? "Согласны ли вы: «пухлый кот = счастливый кот»?" : "Согласны ли вы: «пухлая кошка = счастливая кошка»?",
+        chubbyNote: "1: совсем не согласен, 5: полностью согласен",
+      };
     },
     a: {
       female: "Кошка",
       male: "Кот",
-      mixed: "Беспородная",
-      purebred: "Породистая",
+      mixed: "Без породы",
+      purebred: "Есть порода",
       dry: "Сухой корм",
       wet: "Влажный корм",
       mixedDiet: "Сухой и влажный",
@@ -96,20 +106,25 @@ const ru = {
       friends: "От знакомых",
       streetSrc: "С улицы",
       petshop: "Зоомагазин",
+      colors: { black: "Чёрный", grey: "Серый", white: "Белый", ginger: "Рыжий", cream: "Кремовый" } as Record<CatColor, string>,
     },
   },
 
-  /** What the cat companion says after an answer. */
-  cat: {
-    hello: "Мяу! Я буду рядом, пока вы отвечаете.",
+  /** What the cat companion says after an answer; some lines depend on the cat's sex. */
+  cat: (g: Sex) => {
+    const m = g === "male";
+    return {
+    hello: (name: string) => (name ? `Мяу! Я ${name}. Буду рядом, пока вы отвечаете.` : "Мяу! Я буду рядом, пока вы отвечаете."),
+    named: (name: string) => (name ? `${name}? Красивое имя, мур!` : "Можно и без имени, мур."),
+    color: "Мне идёт!",
     age: (y: number): string => (y < 1 ? "Я ещё котёнок, мне нужно много энергии!" : y >= 11 ? "С возрастом я двигаюсь меньше, следите за порцией." : "Отличный возраст для игр!"),
     male: "Коты в среднем чуть чаще набирают вес.",
     female: "Мур, приятно познакомиться!",
-    neuteredYes: "После стерилизации мне нужно меньше калорий.",
-    neuteredNo: "Понял, записываю.",
+    neuteredYes: m ? "После кастрации мне нужно меньше калорий." : "После стерилизации мне нужно меньше калорий.",
+    neuteredNo: m ? "Понял, записываю." : "Поняла, записываю.",
     weight: "Вес нужен только для порции, модель его не видит.",
     breedMixed: "Беспородные коты самые обаятельные!",
-    breedPure: "Породистый? Звучит гордо, мур.",
+    breedPure: m ? "Породистый? Звучит гордо, мур." : "Породистая? Звучит гордо, мур.",
     dry: "Сухой корм очень калорийный, его лучше взвешивать.",
     wet: "Влажный корм: меньше калорий в каждом грамме.",
     mixedDiet: "Смешанное питание, хороший баланс.",
@@ -125,11 +140,12 @@ const ru = {
     givesInNo: "Ладно, тогда поиграем?",
     playDaily: "Играем каждый день! Лучшая привычка.",
     playRarely: "Мне скучновато... Может, поиграем?",
-    indoor: "Домашний кот: значит, двигаться нужно дома.",
+    indoor: m ? "Домашний кот: значит, двигаться нужно дома." : "Домашняя кошка: значит, двигаться нужно дома.",
     outside: "Свежий воздух и много движения!",
     source: "Спасибо, что взяли меня домой!",
     chubbyHigh: "Пухлый не всегда значит счастливый...",
-    chubbyLow: "Согласен, здоровый вес важнее.",
+    chubbyLow: m ? "Согласен, здоровый вес важнее." : "Согласна, здоровый вес важнее.",
+  };
   },
 
   loading: { title: "Взвешиваем привычки...", note: "Random Forest считает риск и объясняет причины" },
@@ -139,16 +155,18 @@ const ru = {
     errorHint: "Запустите API командой",
     errorHint2: "и обновите страницу.",
     level: { low: "Низкий риск", medium: "Средний риск", high: "Высокий риск" } as Record<Level, string>,
-    title: {
-      low: "Привычки кошки в порядке",
+    title: (g: Sex): Record<Level, string> => ({
+      low: g === "male" ? "Привычки кота в порядке" : "Привычки кошки в порядке",
       medium: "Есть привычки, которые стоит поправить",
-      high: "Привычки кошки повышают риск ожирения",
-    } as Record<Level, string>,
-    levelNote: {
-      low: "Сохраняйте режим и взвешивайте кошку раз в месяц.",
+      high: g === "male" ? "Привычки кота повышают риск ожирения" : "Привычки кошки повышают риск ожирения",
+    }),
+    levelNote: (g: Sex): Record<Level, string> => ({
+      low: g === "male" ? "Сохраняйте режим и взвешивайте кота раз в месяц." : "Сохраняйте режим и взвешивайте кошку раз в месяц.",
       medium: "Пара небольших изменений заметно снизит риск. Попробуйте режим «что если» ниже.",
-      high: "Начните с плана на неделю ниже и покажите кошку ветеринару, чтобы он оценил фигуру по шкале BCS.",
-    } as Record<Level, string>,
+      high: g === "male"
+        ? "Начните с плана на неделю ниже и покажите кота ветеринару, чтобы он оценил фигуру по шкале BCS."
+        : "Начните с плана на неделю ниже и покажите кошку ветеринару, чтобы он оценил фигуру по шкале BCS.",
+    }),
     ratioUp: (r: string) => `Оценка в ${r} раза выше, чем у средней кошки в опросе.`,
     ratioDown: "Оценка ниже, чем у средней кошки в опросе.",
     ratioSame: "Оценка примерно как у средней кошки в опросе.",
@@ -161,6 +179,7 @@ const ru = {
     gaugeAria: (p: number, b: number) => `Оценка риска ${p}%, средняя кошка ${b}%`,
     model: (v: string, t: number) => `Модель: ${v}. Порог риска ${t}%.`,
     levelScale: "Уровни: до 38% низкий, 38-55% средний, от 55% высокий",
+    forCat: (name: string) => `Результат: ${name}`,
   },
 
   factor: {
@@ -168,7 +187,7 @@ const ru = {
     "give.in.beg": "Владелец уступает",
     age_group: "Возраст",
     "rt.chubby": "«Пухлая кошка = счастливая»",
-    "neuter.status": "Стерилизация",
+    "neuter.status": "Стерилизация / кастрация",
     "feeding.frq": "Режим кормления",
     diet_type: "Тип корма",
     "frq.snack": "Лакомства",
@@ -214,7 +233,7 @@ const ru = {
     day: (d: number) => `День ${d}`,
     progress: (a: number, b: number) => `Выполнено ${a} из ${b}`,
     empty: "Добавьте хотя бы одну привычку из карточек выше, и здесь появится таблица на неделю.",
-    done: "Неделя пройдена! Кошка гордится вами.",
+    done: (name: string) => (name ? `Неделя пройдена! ${name} гордится вами.` : "Неделя пройдена! Питомец гордится вами."),
     clear: "Начать заново",
     tips: {
       "beg.food": { title: "Еда по расписанию", text: "Когда кошка знает время еды, она просит реже. Кормите в одно и то же время." },
@@ -226,7 +245,7 @@ const ru = {
       "frq.humanfood": { title: "Без еды со стола", text: "Еда со стола добавляет калории и соль. Лучше отказаться от неё совсем." },
       "frq.play": { title: "Игра 2 раза в день", text: "10-15 минут активной игры с удочкой заметно увеличивают расход энергии." },
       indoor: { title: "Больше движения дома", text: "Полки, когтеточки, игрушки-кормушки и прогулки на шлейке помогают двигаться больше." },
-      "neuter.status": { title: "Пересчитать порцию", text: "После стерилизации нужно примерно на 20-30% меньше калорий. Порция рассчитана ниже." },
+      "neuter.status": { title: "Пересчитать порцию", text: "После стерилизации или кастрации нужно примерно на 20-30% меньше калорий. Порция рассчитана ниже." },
       age_group: { title: "Взвешивание раз в неделю", text: "С возрастом обмен веществ замедляется. Регулярное взвешивание покажет набор веса рано." },
       keep: { title: "Сохранять режим", text: "Привычки уже хорошие. Взвешивайте кошку раз в неделю, чтобы так и оставалось." },
     } as Record<string, { title: string; text: string }>,
@@ -250,11 +269,11 @@ const ru = {
     export: "Добавить в календарь",
     exportHint: "Скачается файл .ics. На iPhone откройте его, и события добавятся в Календарь. На Android откройте файл через Google Календарь. На компьютере: двойной клик или импорт в календарь.",
     exported: "Файл скачан",
-    eventPlay: "Поиграть с кошкой",
+    eventPlay: (name: string) => (name ? `${name}: игра` : "Поиграть с кошкой"),
     eventPlayDesc: "PetFit: 10-15 минут активной игры с удочкой или мячиком.",
-    eventWalk: "Прогулка с кошкой на шлейке",
+    eventWalk: (name: string) => (name ? `${name}: прогулка на шлейке` : "Прогулка с кошкой на шлейке"),
     eventWalkDesc: "PetFit: спокойная прогулка, начинайте с коротких выходов.",
-    eventWeigh: "Взвесить кошку",
+    eventWeigh: (name: string) => (name ? `${name}: взвешивание` : "Взвесить кошку"),
     eventWeighDesc: "PetFit: взвесьте кошку и запишите вес. Если вес растёт, пересчитайте порцию.",
     perWeek: (n: number) => `${n} ${plural(n, "раз", "раза", "раз")} в неделю`,
   },
@@ -285,8 +304,8 @@ const ru = {
       "2.5": "котёнок: растущему организму нужно больше энергии",
       "1": "есть риск ожирения: порция на уровне энергии покоя, без запаса",
       "1.1": "пожилая кошка: обмен веществ замедляется",
-      "1.2": "стерилизованная взрослая кошка",
-      "1.4": "нестерилизованная взрослая кошка",
+      "1.2": "взрослый питомец после стерилизации или кастрации",
+      "1.4": "взрослый питомец без стерилизации и кастрации",
     } as Record<string, string>,
   },
 
@@ -343,7 +362,12 @@ const en: Dict = {
     next: "Next",
     finish: "See the result",
     steps: { cat: "Your cat", food: "Feeding", behaviour: "Behaviour", owner: "About you" },
-    q: {
+    q: () => ({
+      name: "What is your pet's name?",
+      namePlaceholder: "For example, Barsik",
+      nameNote: "Optional. The name is only for the site, the model never sees it.",
+      color: "What colour is the fur?",
+      colorNote: "The cat on the site will get the same colour.",
       age: "How old is your cat?",
       sex: "Sex",
       neutered: "Is your cat neutered?",
@@ -361,7 +385,7 @@ const en: Dict = {
       source: "Where did you get your cat?",
       chubby: "Do you agree: \"a chubby cat is a happy cat\"?",
       chubbyNote: "1: strongly disagree, 5: strongly agree",
-    },
+    }),
     a: {
       female: "Female",
       male: "Male",
@@ -386,11 +410,14 @@ const en: Dict = {
       friends: "From friends",
       streetSrc: "From the street",
       petshop: "Pet shop",
+      colors: { black: "Black", grey: "Grey", white: "White", ginger: "Ginger", cream: "Cream" },
     },
   },
 
-  cat: {
-    hello: "Meow! I'll keep you company while you answer.",
+  cat: () => ({
+    hello: (name) => (name ? `Meow! I'm ${name}. I'll keep you company while you answer.` : "Meow! I'll keep you company while you answer."),
+    named: (name) => (name ? `${name}? A lovely name, purr!` : "No name is fine too, purr."),
+    color: "It suits me!",
     age: (y) => (y < 1 ? "I'm still a kitten, I need lots of energy!" : y >= 11 ? "Older cats move less, so watch my portion." : "A great age for playing!"),
     male: "Male cats gain weight a bit more often.",
     female: "Purr, nice to meet you!",
@@ -419,7 +446,7 @@ const en: Dict = {
     source: "Thank you for taking me home!",
     chubbyHigh: "Chubby does not always mean happy...",
     chubbyLow: "Agreed, a healthy weight matters more.",
-  },
+  }),
 
   loading: { title: "Weighing the habits...", note: "Random Forest is scoring the risk and explaining the reasons" },
 
@@ -428,16 +455,16 @@ const en: Dict = {
     errorHint: "Start the API with",
     errorHint2: "and reload the page.",
     level: { low: "Low risk", medium: "Medium risk", high: "High risk" },
-    title: {
+    title: () => ({
       low: "Your cat's habits look healthy",
       medium: "Some habits are worth adjusting",
       high: "Your cat's habits raise the obesity risk",
-    },
-    levelNote: {
+    }),
+    levelNote: () => ({
       low: "Keep the routine and weigh your cat once a month.",
       medium: "A couple of small changes will lower the risk noticeably. Try the what-if mode below.",
       high: "Start with the 7-day plan below and show your cat to a vet to check its body condition score (BCS).",
-    },
+    }),
     ratioUp: (r) => `The score is ${r} times higher than for the average cat in the survey.`,
     ratioDown: "The score is lower than for the average cat in the survey.",
     ratioSame: "The score is about the same as for the average cat in the survey.",
@@ -450,6 +477,7 @@ const en: Dict = {
     gaugeAria: (p, b) => `Risk score ${p}%, average cat ${b}%`,
     model: (v, t) => `Model: ${v}. Risk threshold ${t}%.`,
     levelScale: "Levels: below 38% low, 38-55% medium, from 55% high",
+    forCat: (name) => `Result for ${name}`,
   },
 
   factor: {
@@ -457,7 +485,7 @@ const en: Dict = {
     "give.in.beg": "Owner gives in",
     age_group: "Age",
     "rt.chubby": "\"A chubby cat is happy\"",
-    "neuter.status": "Neutered",
+    "neuter.status": "Neutered / spayed",
     "feeding.frq": "Feeding routine",
     diet_type: "Food type",
     "frq.snack": "Treats",
@@ -503,7 +531,7 @@ const en: Dict = {
     day: (d) => `Day ${d}`,
     progress: (a, b) => `${a} of ${b} done`,
     empty: "Add at least one habit from the cards above and a weekly table will appear here.",
-    done: "Week completed! Your cat is proud of you.",
+    done: (name) => (name ? `Week completed! ${name} is proud of you.` : "Week completed! Your cat is proud of you."),
     clear: "Start over",
     tips: {
       "beg.food": { title: "Meals on schedule", text: "When a cat knows its mealtimes, it begs less. Feed at the same times every day." },
@@ -539,11 +567,11 @@ const en: Dict = {
     export: "Add to calendar",
     exportHint: "An .ics file will download. On iPhone open it and the events go into Calendar. On Android open the file with Google Calendar. On a computer: double-click it or import it into your calendar.",
     exported: "File downloaded",
-    eventPlay: "Play with the cat",
+    eventPlay: (name) => (name ? `Play with ${name}` : "Play with the cat"),
     eventPlayDesc: "PetFit: 10-15 minutes of active play with a wand toy or a ball.",
-    eventWalk: "Harness walk with the cat",
+    eventWalk: (name) => (name ? `Harness walk with ${name}` : "Harness walk with the cat"),
     eventWalkDesc: "PetFit: a calm walk, start with short trips outside.",
-    eventWeigh: "Weigh the cat",
+    eventWeigh: (name) => (name ? `Weigh ${name}` : "Weigh the cat"),
     eventWeighDesc: "PetFit: weigh your cat and write it down. If the weight goes up, recalculate the portion.",
     perWeek: (n) => `${n} ${n === 1 ? "time" : "times"} a week`,
   },
@@ -592,12 +620,309 @@ const en: Dict = {
   },
 };
 
-const DICTS: Record<Lang, Dict> = { ru, en };
+/** Kazakh. Kazakh has no grammatical gender, so the texts do not depend on the cat's sex. */
+const kk: Dict = {
+  locale: "kk-KZ",
+  header: { home: "Басты бет", start: "Тестті бастау", again: "Қайта өту", lang: "Сайт тілі" },
+  footer: { left: "PetFit · Machine Learning System Design, KBTU 2026", right: "Ветеринар кеңесін алмастырмайды" },
+  common: { less: "азайту", more: "көбейту", years: "жас", kg: "кг", g: "г", kcal: "ккал", min: "мин" },
+  freq: { never: "Ешқашан", rarely: "Сирек", sometimes: "Кейде", often: "Жиі" },
+  yes: "Иә",
+  no: "Жоқ",
+
+  intro: {
+    title: "Артық салмақты пайда болмай тұрып байқаңыз",
+    lead: "PetFit иесінің жауаптары бойынша мысықтың семіздікке шалдығу қаупін бағалайды, негізгі себептерін түсіндіреді, бір аптаға жоспар құрады және сіз сатып алатын азықтан күнделікті үлесті есептейді.",
+    cta: "Тестті бастау",
+    ctaNote: "шамамен 2 минут, тіркелусіз",
+    example: "Нәтиже мысалы",
+    exampleCat: "Барсик, 7 жас",
+    exampleBars: ["Тамақ сұрайды", "Ыдысы үнемі толы", "Күн сайын ойнайды"],
+    dataTitle: "PetFit неге негізделген",
+    data: [
+      { title: "Иелер сауалнамасы", text: "Австралиядағы 1 390 мысық, тамақтандыру, мінез-құлық және күтім туралы 116 сұрақ. Әрбір төртінші иесі (336 мысық) артық салмақты атап өткен." },
+      { title: "Модель", text: "Random Forest: 6 модельдің ішінде CatBoost-пен бірге бірінші орында және одан тұрақтырақ. Тест іріктемесінде артық салмағы бар мысықтардың 82%-ын табады." },
+      { title: "Қазақстандағы азықтар", text: "czv.kz және satu.kz дүкендеріндегі 10 брендтің 36 азығы: үлесті есептеу үшін калориясы мен ақуыз, май және көмірсу үлесі." },
+    ],
+    howTitle: "Бұл қалай жұмыс істейді",
+    begin: "Бастау",
+    steps: [
+      { title: "14 сұраққа жауап беріңіз", text: "Тамақтандыру, мінез-құлық және өмір салты туралы. Модель мысықтың салмағын көрмейді: қауіп салмақ артпай тұрып, әдеттер бойынша бағаланады." },
+      { title: "Нені өзгерту керегін көріңіз", text: "Модель қауіптің себептерін түсіндіреді, ал «егер» режимі әдеттерді өзгерткенде қауіп қаншалықты төмендейтінін көрсетеді." },
+      { title: "Жоспар алыңыз", text: "7 күндік челлендж, күнтізбеде еске салғыштары бар ойын мен серуен кестесі және ақылды азықсауытқа арналған азық үлесі." },
+    ],
+  },
+
+  survey: {
+    step: (i, n) => `${n} қадамның ${i}-сі`,
+    back: "Артқа",
+    next: "Әрі қарай",
+    finish: "Нәтижені көру",
+    steps: { cat: "Мысық туралы", food: "Тамақтандыру", behaviour: "Мінез-құлық", owner: "Сіз туралы" },
+    q: () => ({
+      name: "Үй жануарыңыздың аты кім?",
+      namePlaceholder: "Мысалы, Барсик",
+      nameNote: "Міндетті емес. Аты тек сайт үшін керек, модель оны көрмейді.",
+      color: "Жүнінің түсі қандай?",
+      colorNote: "Сайттағы мысық та осындай түске енеді.",
+      age: "Мысық неше жаста?",
+      sex: "Жынысы",
+      neutered: "Мысық піштірілген бе (стерильденген бе)?",
+      breed: "Тұқымы",
+      weight: "Мысықтың салмағы қанша?",
+      weightNote: "Тек үлесті есептеу үшін керек. Модель салмақты көрмейді: ол қауіпті әдеттер бойынша бағалайды.",
+      diet: "Негізінен немен тамақтандырасыз?",
+      feeding: "Қаншалықты жиі тамақтандырасыз?",
+      treats: "Дәмділер бересіз бе?",
+      humanFood: "Өз дастарқаныңыздан тамақ бересіз бе?",
+      begs: "Мысық тамақ сұрай ма?",
+      givesIn: "Сұраса, әдетте бересіз бе?",
+      play: "Мысықпен қаншалықты жиі ойнайсыз?",
+      outdoor: "Мысық далаға шыға ма?",
+      source: "Мысықты қайдан алдыңыз?",
+      chubby: "Келісесіз бе: «толық мысық = бақытты мысық»?",
+      chubbyNote: "1: мүлдем келіспеймін, 5: толық келісемін",
+    }),
+    a: {
+      female: "Ұрғашы",
+      male: "Еркек",
+      mixed: "Тұқымсыз",
+      purebred: "Асыл тұқымды",
+      dry: "Құрғақ азық",
+      wet: "Ылғалды азық",
+      mixedDiet: "Құрғақ және ылғалды",
+      other: "Басқа",
+      f1: "Күніне 1 рет",
+      f2: "2 рет",
+      f3: "3 және одан көп",
+      free: "Ыдысы үнемі толы",
+      daily: "Күн сайын",
+      weekly: "Аптасына бір рет",
+      rarely: "Сирек",
+      indoor: "Тек үйде",
+      yard: "Аулаға",
+      street: "Еркін серуендейді",
+      shelter: "Баспана",
+      breeder: "Өсіруші",
+      friends: "Таныстардан",
+      streetSrc: "Көшеден",
+      petshop: "Зоодүкен",
+      colors: { black: "Қара", grey: "Сұр", white: "Ақ", ginger: "Жирен", cream: "Кремді" },
+    },
+  },
+
+  cat: () => ({
+    hello: (name) => (name ? `Мияу! Мен ${name}. Жауап бергенше қасыңызда боламын.` : "Мияу! Жауап бергенше қасыңызда боламын."),
+    named: (name) => (name ? `${name}? Әдемі ат екен, мыр!` : "Атсыз да болады, мыр."),
+    color: "Маған жарасады!",
+    age: (y) => (y < 1 ? "Мен әлі марғаумын, маған көп энергия керек!" : y >= 11 ? "Жас ұлғайған сайын аз қозғаламын, үлесімді қадағалаңыз." : "Ойнауға тамаша жас!"),
+    male: "Еркек мысықтар салмақты сәл жиірек қосады.",
+    female: "Мыр, танысқаныма қуаныштымын!",
+    neuteredYes: "Піштірілгеннен кейін маған калория азырақ керек.",
+    neuteredNo: "Түсіндім, жазып алдым.",
+    weight: "Салмақ тек үлес үшін керек, модель оны көрмейді.",
+    breedMixed: "Тұқымсыз мысықтар ең сүйкімді!",
+    breedPure: "Асыл тұқымды ма? Мақтанарлық, мыр.",
+    dry: "Құрғақ азық өте калориялы, оны өлшеп берген дұрыс.",
+    wet: "Ылғалды азық: әр грамында калория аз.",
+    mixedDiet: "Аралас тамақтану, жақсы теңгерім.",
+    free: "Ыдыс толы ма? Ням-ням-ням...",
+    scheduled: "Кесте бойынша тамақ, тәртіпті жақсы көремін.",
+    treatsMuch: "Дәмділер! Бірақ олар да калорияға кіреді.",
+    treatsLittle: "Аздаған дәмділер, шектен тыс емес.",
+    tableMuch: "Дастарқандағы тамақ дәмді, бірақ тұзды және майлы.",
+    tableLittle: "Дұрыс, адамдардың өз тамағы бар.",
+    begsMuch: "Мияу? Тағы бір кесек? Өті-і-інемін!",
+    begsLittle: "Тамақ уақытымды шыдамдылықпен күтемін.",
+    givesInYes: "Ура, жоспарым іске асты!",
+    givesInNo: "Жарайды, онда ойнайық па?",
+    playDaily: "Күн сайын ойнаймыз! Ең жақсы әдет.",
+    playRarely: "Маған сәл іш пысты... Ойнайық па?",
+    indoor: "Үй мысығымын: демек, үйде қозғалу керек.",
+    outside: "Таза ауа және көп қозғалыс!",
+    source: "Мені үйге алғаныңызға рахмет!",
+    chubbyHigh: "Толық әрқашан бақытты дегенді білдірмейді...",
+    chubbyLow: "Келісемін, дені сау салмақ маңыздырақ.",
+  }),
+
+  loading: { title: "Әдеттерді өлшеп жатырмыз...", note: "Random Forest қауіпті есептеп, себептерін түсіндіруде" },
+
+  result: {
+    error: "Сервер жауап бермейді",
+    errorHint: "API-ді мына командамен іске қосыңыз:",
+    errorHint2: "және бетті жаңартыңыз.",
+    level: { low: "Төмен қауіп", medium: "Орташа қауіп", high: "Жоғары қауіп" },
+    title: () => ({
+      low: "Мысықтың әдеттері жақсы",
+      medium: "Түзетуге тұратын әдеттер бар",
+      high: "Мысықтың әдеттері семіздік қаупін арттырады",
+    }),
+    levelNote: () => ({
+      low: "Режимді сақтаңыз және мысықты айына бір рет өлшеңіз.",
+      medium: "Бір-екі шағын өзгеріс қауіпті айтарлықтай төмендетеді. Төмендегі «егер» режимін байқап көріңіз.",
+      high: "Төмендегі бір апталық жоспардан бастаңыз және дене бітімін BCS шкаласы бойынша бағалау үшін мысықты ветеринарға көрсетіңіз.",
+    }),
+    ratioUp: (r) => `Баға сауалнамадағы орташа мысықтан ${r} есе жоғары.`,
+    ratioDown: "Баға сауалнамадағы орташа мысықтан төмен.",
+    ratioSame: "Баға сауалнамадағы орташа мысықпен шамалас.",
+    gaugeNote: "Мысықтың дене бітімі 5 баллдың 4-5-і болу қаупінің бағасы (артық салмақ немесе семіздік).",
+    baselineMark: (p) => `шкаладағы сызық: сауалнамадағы орташа мысық, ${p}%`,
+    factorsTitle: "Бағаға не әсер етеді",
+    factorsNote: "Әр жауаптың модель болжамына үлесі (SHAP)",
+    lower: "← төмендетеді",
+    higher: "арттырады →",
+    gaugeAria: (p, b) => `Қауіп бағасы ${p}%, орташа мысық ${b}%`,
+    model: (v, t) => `Модель: ${v}. Қауіп шегі ${t}%.`,
+    levelScale: "Деңгейлер: 38%-ға дейін төмен, 38-55% орташа, 55%-дан бастап жоғары",
+    forCat: (name) => `Нәтиже: ${name}`,
+  },
+
+  factor: {
+    "beg.food": "Тамақ сұрайды",
+    "give.in.beg": "Иесі көнеді",
+    age_group: "Жасы",
+    "rt.chubby": "«Толық мысық бақытты»",
+    "neuter.status": "Піштіру / стерильдеу",
+    "feeding.frq": "Тамақтандыру режимі",
+    diet_type: "Азық түрі",
+    "frq.snack": "Дәмділер",
+    "frq.humanfood": "Дастарқаннан тамақ",
+    "frq.play": "Ойын",
+    indoor: "Далаға шығу",
+    sex: "Жынысы",
+    breed_group: "Тұқымы",
+    "cat.source": "Қайдан алынған",
+  },
+  chubbyValue: (n) => `5-тен ${n}`,
+
+  whatif: {
+    title: "Әдеттерді өзгертсе ше?",
+    lead: "Өзгерістерді қосып, модельдің қауіпті қалай қайта есептейтінін қараңыз. Әр тармақтың жанындағы сан: тек сол өзгеріс бағаны қаншаға төмендететіні.",
+    now: "Қазір",
+    after: "Өзгерістермен",
+    noEffect: "≈ 0",
+    noEffectHint: "Деректерде модель айқын әсер көрмейді, бірақ денсаулыққа бәрібір пайдалы",
+    none: "Жақсы жаңалық: өзгертетін ештеңе жоқтың қасы, әдеттер онсыз да дұрыс.",
+    reset: "Тазарту",
+    levelChange: (a, b) => `Деңгей: ${a} → ${b}`,
+    points: (d) => `${d > 0 ? "+" : "−"}${Math.abs(d)} п.т.`,
+    catSays: { better: "Өзімді жеңіл сезінемін!", same: "Оң жақтағы бір нәрсені қосып көріңіз", worse: "Хм, былай нашарлады" },
+    changes: {
+      begs: "Мысық азырақ сұрауы үшін қатаң кесте бойынша тамақтандыру",
+      gives_in: "Сұрағанда тамақ емес, ойын немесе еркелету беру",
+      feeding: "Толы ыдысты алып тастап, күніне 2 рет тамақтандыру",
+      treats: "Дәмділерді аптасына бір-екі реттен жиі бермеу",
+      human_food: "Дастарқаннан мүлдем тамақ бермеу",
+      play: "Күн сайын 10-15 минут ойнау",
+      outdoor: "Бау-жіппен серуендеу немесе аулаға шығару",
+      diet_type: "Құрғақ азықтың бір бөлігін ылғалдымен алмастыру",
+      chubby_ok: "BCS шкаласы бойынша дені сау салмақтың қандай болатынын білу",
+    },
+  },
+
+  plan: {
+    title: "7 күндік жоспар",
+    lead: "1-3 әдетті таңдап, күн сайын не орындалғанын белгілеңіз. Прогресс осы браузерде сақталады.",
+    add: "Жоспарға",
+    added: "Жоспарда",
+    day: (d) => `${d}-күн`,
+    progress: (a, b) => `${b}-нің ${a}-і орындалды`,
+    empty: "Жоғарыдағы карточкалардан кемінде бір әдетті қосыңыз, сонда мұнда апталық кесте пайда болады.",
+    done: (name) => (name ? `Апта аяқталды! ${name} сізді мақтан тұтады.` : "Апта аяқталды! Мысығыңыз сізді мақтан тұтады."),
+    clear: "Қайта бастау",
+    tips: {
+      "beg.food": { title: "Кесте бойынша тамақ", text: "Мысық тамақ уақытын білгенде, сирек сұрайды. Күн сайын бір уақытта тамақтандырыңыз." },
+      "give.in.beg": { title: "Тамақ орнына назар", text: "Сұрағанда ойынмен немесе еркелетумен жауап беріңіз: мысыққа назар көбіне тамақтан маңыздырақ." },
+      "rt.chubby": { title: "Дене бітімін тексеру", text: "Қабырғаларын сипап көріңіз: олар оңай табылуы керек. Ветеринарда BCS шкаласымен салыстырыңыз." },
+      "feeding.frq": { title: "Үлесті өлшеу", text: "Үнемі толы ыдысты алып тастаңыз: күндік мөлшерді өлшеп, 2-4 тамақтандыруға бөліңіз." },
+      diet_type: { title: "Құрғақ азықты өлшеу", text: "Құрғақ азық ылғалдыдан 5 есе калориялы. Оны көзбен емес, таразымен өлшеңіз." },
+      "frq.snack": { title: "Дәмділер шамасында", text: "Дәмділер күндік нормаға кіреді. Оларды калорияның 10%-ынан аспайтындай етіңіз." },
+      "frq.humanfood": { title: "Дастарқансыз", text: "Дастарқандағы тамақ калория мен тұз қосады. Одан мүлдем бас тартқан дұрыс." },
+      "frq.play": { title: "Күніне 2 рет ойын", text: "Қармақ-ойыншықпен 10-15 минут белсенді ойын энергия шығынын айтарлықтай арттырады." },
+      indoor: { title: "Үйде көбірек қозғалыс", text: "Сөрелер, тырнақ қайрағыштар, ойыншық-азықсауыттар және бау-жіппен серуен көбірек қозғалуға көмектеседі." },
+      "neuter.status": { title: "Үлесті қайта есептеу", text: "Піштіргеннен немесе стерильдегеннен кейін калория шамамен 20-30%-ға аз керек. Үлес төменде есептелген." },
+      age_group: { title: "Аптасына бір рет өлшеу", text: "Жас ұлғайған сайын зат алмасу баяулайды. Тұрақты өлшеу салмақтың артуын ерте көрсетеді." },
+      keep: { title: "Режимді сақтау", text: "Әдеттер онсыз да жақсы. Солай қалуы үшін мысықты аптасына бір рет өлшеңіз." },
+    },
+  },
+
+  schedule: {
+    title: "Еске салғыштары бар күтім кестесі",
+    lead: "Қауіп деңгейі бойынша кесте ұсындық. Уақыт пен күндерді өзгертіп, телефон күнтізбесіне қосыңыз: еске салғыштар 10 минут бұрын келеді.",
+    play: "Ойын сеанстары",
+    playNote: (m) => `қармақ-ойыншықпен немесе доппен ${m} минуттан`,
+    walk: "Бау-жіппен серуен",
+    walkNote: (m) => `${m} минуттан, есік алдында 5 минуттан бастаңыз`,
+    weigh: "Өлшеу",
+    weighNote: "аптасына бір рет, салмақты жазып отырыңыз",
+    addSession: "Сеанс қосу",
+    remove: "Алып тастау",
+    on: "Қосу",
+    off: "Өшіру",
+    week: "Апта",
+    days: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сн", "Жк"],
+    export: "Күнтізбеге қосу",
+    exportHint: ".ics файлы жүктеледі. iPhone-да оны ашсаңыз, оқиғалар Күнтізбеге қосылады. Android-та файлды Google Күнтізбе арқылы ашыңыз. Компьютерде: екі рет басыңыз немесе күнтізбеге импорттаңыз.",
+    exported: "Файл жүктелді",
+    eventPlay: (name) => (name ? `${name}: ойын` : "Мысықпен ойнау"),
+    eventPlayDesc: "PetFit: қармақ-ойыншықпен немесе доппен 10-15 минут белсенді ойын.",
+    eventWalk: (name) => (name ? `${name}: бау-жіппен серуен` : "Мысықпен бау-жіппен серуен"),
+    eventWalkDesc: "PetFit: тыныш серуен, қысқа шығулардан бастаңыз.",
+    eventWeigh: (name) => (name ? `${name}: өлшеу` : "Мысықты өлшеу"),
+    eventWeighDesc: "PetFit: мысықты өлшеп, салмағын жазыңыз. Салмақ артса, үлесті қайта есептеңіз.",
+    perWeek: (n) => `аптасына ${n} рет`,
+  },
+
+  portion: {
+    title: "Күніне қанша беру керек",
+    lead: (w) => `Сатып алатын азығыңызды таңдаңыз. Үлес салмағы ${w} кг мысықтың тыныштық энергиясы мен азықтың калориясы бойынша есептеледі.`,
+    dry: "Құрғақ",
+    wet: "Ылғалды",
+    search: "Бренд немесе дәм",
+    searchAria: "Азық іздеу",
+    listAria: "Азықтар",
+    notFound: "Ештеңе табылмады",
+    loading: "Азықтар жүктелуде...",
+    failed: "Үлесті есептеу мүмкін болмады. API іске қосылғанын тексеріп, азықты қайта таңдаңыз.",
+    pick: "Тізімнен азық таңдаңыз, сонда мұнда күндік үлес пайда болады",
+    perDay: " г күніне",
+    per100: "100 г-да",
+    atwater: " (Этуотер формуласымен есептелген)",
+    meals: "Күніне тамақтандыру саны",
+    swapTitle: "Көмірсуы азырақ азықтар",
+    swapNote: (k) => `Күніне сол ${k} ккал, бірақ ақуыздан энергия көбірек. Азықты 7-10 күн ішінде біртіндеп ауыстырыңыз.`,
+    swapCarbs: (a, b) => `көмірсу ${a}% → ${b}%`,
+    swapPick: "Таңдау",
+    factor: (f, note) => `Коэффициент ${f}: ${note}. Нормасын ветеринармен келіскен жөн.`,
+    carbs: (p) => `Бұл азықта энергияның ${p}%-ы көмірсудан, бұл құрғақ азықтардың орташасынан (33%) жоғары.`,
+    notes: {
+      "2.5": "марғау: өсіп келе жатқан ағзаға көбірек энергия керек",
+      "1": "семіздік қаупі бар: үлес тыныштық энергиясы деңгейінде, артығынсыз",
+      "1.1": "егде мысық: зат алмасу баяулайды",
+      "1.2": "піштірілген немесе стерильденген ересек жануар",
+      "1.4": "піштірілмеген ересек жануар",
+    },
+  },
+
+  feeder: {
+    aria: "Ақылды азықсауыттың сызбасы",
+    schedule: "Азықсауыт кестесі",
+    send: "Азықсауытқа жіберу",
+    again: "Қайта жіберу",
+    dispensing: (t) => `${t} беріледі: `,
+    saved: "Кесте құрылғыда сақталды",
+    error: "Азықсауыт жауап бермеді, қайталап көріңіз",
+    device: "PetFit Feeder (симуляция)",
+    received: (n) => `кесте алынды: ${n} тамақтандыру`,
+  },
+};
+
+const DICTS: Record<Lang, Dict> = { ru, en, kk };
 
 function storedLang(): Lang {
   try {
     const v = window.localStorage.getItem("petfit-lang");
-    if (v === "ru" || v === "en") return v;
+    if (v === "ru" || v === "en" || v === "kk") return v;
   } catch {
     /* storage can be blocked; fall back to Russian */
   }
@@ -610,7 +935,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(storedLang);
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = lang === "ru" ? "PetFit: риск ожирения у кошки" : "PetFit: cat obesity risk";
+    document.title = { ru: "PetFit: риск ожирения у кошки", en: "PetFit: cat obesity risk", kk: "PetFit: мысықтың семіздік қаупі" }[lang];
   }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -625,7 +950,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
 export const useLang = () => useContext(Ctx);
 
-/** Number in the current language: "4,5" in Russian, "4.5" in English. */
+/** Number in the current language: "4,5" in Russian and Kazakh, "4.5" in English. */
 export function fmt(n: number, lang: Lang, digits = 1) {
   return n.toLocaleString(DICTS[lang].locale, { maximumFractionDigits: digits });
 }

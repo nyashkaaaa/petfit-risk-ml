@@ -1,4 +1,5 @@
 export type Freq = "never" | "rarely" | "sometimes" | "often";
+export type CatColor = "black" | "grey" | "white" | "ginger" | "cream";
 
 export interface Survey {
   age_years: number;
@@ -17,8 +18,11 @@ export interface Survey {
   chubby_ok: number;
 }
 
-/** Survey answers plus the weight, which is used only for the portion and never sent to the model. */
-export type Answers = Survey & { weight_kg: number };
+/**
+ * Survey answers plus three fields the model never sees: the weight (used only for the portion),
+ * the cat's name and its fur colour (used only by the website).
+ */
+export type Answers = Survey & { weight_kg: number; cat_name: string; cat_color: CatColor };
 
 export interface Factor {
   feature: string;
@@ -84,7 +88,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-  predict: ({ weight_kg: _omit, ...survey }: Answers) => call<Prediction>("/predict", survey),
+  predict: ({ weight_kg: _w, cat_name: _n, cat_color: _c, ...survey }: Answers) => call<Prediction>("/predict", survey),
   foods: () => call<Food[]>("/foods"),
   portion: (body: {
     weight_kg: number;

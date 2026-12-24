@@ -6,6 +6,9 @@ import Survey from "./components/Survey";
 import Result from "./components/Result";
 import { Logo } from "./components/ui";
 import { useLang, type Lang } from "./i18n";
+import { CatColorContext } from "./catColor";
+
+const LANG_LABEL: Record<Lang, string> = { ru: "RU", kk: "ҚАЗ", en: "EN" };
 
 type View = { name: "intro" } | { name: "survey" } | { name: "result"; answers: Answers };
 
@@ -19,18 +22,18 @@ function LangSwitch() {
   const { lang, setLang, t } = useLang();
   return (
     <div role="radiogroup" aria-label={t.header.lang} className="flex rounded-full border border-line bg-card p-0.5 text-xs font-medium">
-      {(["ru", "en"] as Lang[]).map((l) => (
+      {(["ru", "kk", "en"] as Lang[]).map((l) => (
         <button
           key={l}
           role="radio"
           aria-checked={lang === l}
           onClick={() => setLang(l)}
-          className={`relative h-7 px-3 rounded-full uppercase transition-colors ${lang === l ? "text-paper" : "text-ink-2 hover:text-ink"}`}
+          className={`relative h-7 px-3 rounded-full transition-colors ${lang === l ? "text-paper" : "text-ink-2 hover:text-ink"}`}
         >
           {lang === l && (
             <motion.span layoutId="lang-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", bounce: 0.2, duration: 0.3 }} />
           )}
-          <span className="relative">{l}</span>
+          <span className="relative">{LANG_LABEL[l]}</span>
         </button>
       ))}
     </div>
@@ -69,7 +72,11 @@ export default function App() {
           <motion.div key={view.name} {...page}>
             {view.name === "intro" && <Intro onStart={() => go({ name: "survey" })} />}
             {view.name === "survey" && <Survey onDone={(answers) => go({ name: "result", answers })} />}
-            {view.name === "result" && <Result answers={view.answers} />}
+            {view.name === "result" && (
+              <CatColorContext.Provider value={view.answers.cat_color ?? "black"}>
+                <Result answers={view.answers} />
+              </CatColorContext.Provider>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>

@@ -55,6 +55,7 @@ export default function Result({ answers }: { answers: Answers }) {
     <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 pb-10">
       <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-6 items-end">
         <div>
+          {answers.cat_name && <p className="mb-3 text-sm font-medium text-ink-2">{R.forCat(answers.cat_name)}</p>}
           <motion.span
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -64,10 +65,10 @@ export default function Result({ answers }: { answers: Answers }) {
             <span className="size-2 rounded-full bg-current" />
             {R.level[level]}
           </motion.span>
-          <h1 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-balance max-w-3xl">{R.title[level]}</h1>
+          <h1 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-[-0.03em] text-balance max-w-3xl">{R.title(answers.sex)[level]}</h1>
           <p className="mt-4 text-ink-2 text-lg max-w-2xl text-pretty">
             {ratio >= 1.15 ? R.ratioUp(ratio.toLocaleString(t.locale, { maximumFractionDigits: 1 })) : ratio <= 0.85 ? R.ratioDown : R.ratioSame}{" "}
-            {R.levelNote[level]}
+            {R.levelNote(answers.sex)[level]}
           </p>
         </div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
@@ -98,7 +99,7 @@ export default function Result({ answers }: { answers: Answers }) {
       </div>
 
       <WhatIf answers={answers} base={pred} />
-      <Plan factors={pred.factors} />
+      <Plan factors={pred.factors} name={answers.cat_name} />
       <Schedule level={level} answers={answers} />
       <PortionPlanner answers={answers} atRisk={pred.at_risk} />
 
