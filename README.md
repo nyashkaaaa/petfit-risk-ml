@@ -13,7 +13,7 @@ and turns the prediction into practical feeding decisions.
 ## Data
 | Source | Description |
 |---|---|
-| `data/raw/data_github.csv` | Survey of 1,390 cats, 116 questions (Australia): training data |
+| `data/raw/data_github.csv` | Survey of 1,390 cats, 116 questions (Australia): training data https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0234190|
 | `data/raw/kz_cat_food_products.csv` | 36 cat foods sold in Kazakhstan, 10 brands: kcal, protein, fat, carbs per 100 g |
 | `data/raw/kz_owner_survey_raw.xlsx` | Our own questionnaire: 77 cat owners in Kazakhstan (external validation) |
 
